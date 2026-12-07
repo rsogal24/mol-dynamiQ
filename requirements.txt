@@ -1,0 +1,15 @@
+# Development dependencies; lock tested versions before benchmark runs.
+
+# Toy dynamics, RL environments, and DQN training
+numpy
+gymnasium[classic-control]
+torch
+
+# Trajectory and coverage plots
+matplotlib
+
+# Tests
+pytest
+
+# Remote compute (optional when running locally or on the cluster)
+modal

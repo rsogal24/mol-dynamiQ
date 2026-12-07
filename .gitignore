@@ -1,0 +1,14 @@
+# Your local virtual environment
+/dyn-rl/
+
+# Credentials
+.env
+.env.*
+!.env.example
+
+# Local training outputs
+/runs/
+/checkpoints/
+
+# macOS
+.DS_Store
