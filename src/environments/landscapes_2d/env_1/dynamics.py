@@ -1,6 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from landscapes import double_well_gradient, double_well_energy
+# Support package imports and running this file directly.
+if __package__:
+    from .landscapes import double_well_gradient, double_well_energy
+else:
+    from landscapes import double_well_gradient, double_well_energy
 
 LOWER_BOUND = -2.0
 UPPER_BOUND = 2.0
