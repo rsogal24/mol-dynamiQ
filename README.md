@@ -41,7 +41,8 @@ The scientific contribution sought is evidence about **when learned restart sele
 | Repeated baseline campaigns and paired permutation analysis | Saved exploratory results for 100 runs per method |
 | DQN, replay memory, target network, masked actions, weight updates | Implemented |
 | Installable source package | Packaging defined in `pyproject.toml` |
-| Trained checkpoint and held-out DQN benchmark | Planned; not currently supplied |
+| Checkpoint saving and per-episode CSV metrics | Implemented; generated locally by training |
+| Validated trained policy and held-out DQN benchmark | Planned; not currently supplied |
 | Spatial frontier baseline | Planned |
 | Multiple landscape families and frozen train/validation/test splits | Planned |
 | Automated timing, failure records, and versioned result exports | Planned |
@@ -223,7 +224,7 @@ flowchart LR
 | Episode seed | `42 + 10 * episode_index` |
 | Device selection | CUDA, otherwise MPS, otherwise CPU |
 
-This demonstration collects 90 transitions and performs seven optimizer updates. It is intended to exercise the learning machinery, not to establish convergence. It does not save a checkpoint or run a separate evaluation campaign. The current demonstration seeds overlap the exploratory baseline seeds, so they must not be presented as held-out evaluation seeds.
+This demonstration collects 90 transitions and performs seven optimizer updates. It is intended to exercise the learning machinery, not to establish convergence. It saves weights and episode metrics but does not run a separate evaluation campaign. The current demonstration seeds overlap the exploratory baseline seeds, so they must not be presented as held-out evaluation seeds.
 
 ## 6. Conventional sampling baselines
 
@@ -346,6 +347,8 @@ Grid-resolution changes alter both the metric and the current network dimensions
 
 ## 9. Installation and use
 
+For a line-by-line explanation of observations, action masking, replay memory, DQN optimization, training, and checkpoint saving, read the [training walkthrough](training_walkthrough.md).
+
 Python 3.10 or newer is declared in the package metadata. From the repository root, create an environment and install the package and development requirements:
 
 ```bash
@@ -355,7 +358,7 @@ python -m pip install -e .
 python -m pip install -r requirements.txt
 ```
 
-If using an existing environment, activate it instead of creating another. Core package dependencies are NumPy, Matplotlib, PyTorch, and pandas. The development requirements also include pytest, Gymnasium, and Modal; the current toy simulator does not require Gymnasium or remote execution. Versions are not locked yet, so a final benchmark release must capture a tested dependency environment.
+If using an existing environment, activate it instead of creating another. Core package dependencies are NumPy, Matplotlib, and PyTorch. The development requirements also include pytest, Gymnasium, and Modal; the current toy simulator does not require Gymnasium or remote execution. Versions are not locked yet, so a final benchmark release must capture a tested dependency environment.
 
 ### Run the DQN training demonstration
 
@@ -363,7 +366,26 @@ If using an existing environment, activate it instead of creating another. Core 
 python -m model.training
 ```
 
-Run it as a module so imports resolve through the installed package. This executes ten simulation campaigns and prints restart rewards, coverage, replay size, and optimization losses. It does not export a trained checkpoint. A decreasing loss alone would not establish better exploration.
+Run it as a module so imports resolve through the installed package. This executes ten simulation campaigns and prints one summary per episode: coverage, epsilon, replay size, update count, and loss (or `warming up`). Each invocation creates a unique `runs/dqn_seed42_<suffix>/` directory relative to the working directory, protecting previous runs from overwriting. Generated runs are ignored by Git.
+
+- `metrics.csv`: one row per completed episode, containing the dynamics seed, epsilon, initial/final cell counts, final coverage fraction, total reward, episode/cumulative integration steps, loss, replay size, and optimizer-update count. Loss is blank during replay warmup. Coverage and reward describe the rollout before that episode's optimizer update.
+- `checkpoint.pt`: latest completed episode's weights after its optimizer update, together with network dimensions, seed, episode number, cumulative simulation steps, and update count. A temporary file is replaced atomically so an interrupted save preserves the preceding checkpoint. The checkpoint's episode number identifies the saved weights if the CSV extends beyond it after a failed save.
+
+Reload a checkpoint for inference using its printed run directory:
+
+```python
+import torch
+from model.model import DQN
+
+checkpoint = torch.load("runs/dqn_seed42_<suffix>/checkpoint.pt",
+                        map_location="cpu", weights_only=True)
+model = DQN(**checkpoint["model_kwargs"])
+model.load_state_dict(checkpoint["model_state_dict"])
+model.eval()
+model.requires_grad_(False)
+```
+
+These are inference checkpoints, not exact training-resumption snapshots: optimizer state, replay memory, target weights, and RNG states are not stored. For a different episode count, call `train(num_episodes=..., seed=..., output_root=...)` from `model.training`; the current epsilon schedule still reaches 0.1 at episode ten and remains there. A decreasing loss alone does not establish better exploration.
 
 ### Open the baseline experiments
 

@@ -1,12 +1,14 @@
+import csv
 import random
+from pathlib import Path
+from tempfile import mkdtemp
 
 import numpy as np
 import torch
 
 from environments.landscapes_2d.env_1.dynamics import GRID_SIZE, count_visits, gen_traj
 from model.data_prep import create_device, build_observation_vector
-from model.model import DQN
-from model.model import Transition, ReplayMemory
+from model.model import DQN, Transition, ReplayMemory
 
 
 def generate_dqn_pos(model, device, budget_fraction, visit_counts, visit_pos,
@@ -36,6 +38,7 @@ def generate_dqn_pos(model, device, budget_fraction, visit_counts, visit_pos,
     restart_position = visit_pos[row, col].copy()
     return restart_position, action, observation_vec
 
+
 def run_episode(model, device, seed, epsilon=0.0):
     total_budget = 100000
     n_steps = 10000
@@ -51,7 +54,7 @@ def run_episode(model, device, seed, epsilon=0.0):
     restart_coverage = [np.count_nonzero(visit_counts)]
     transitions = []
 
-    for i in range(9):
+    for i in range(total_budget // n_steps - 1):
         dqn_position, action, observation = generate_dqn_pos(
             model, device, budget_fraction=(total_budget - steps_used) / total_budget,
             visit_counts=visit_counts, visit_pos=visit_pos,
@@ -65,14 +68,12 @@ def run_episode(model, device, seed, epsilon=0.0):
         segments.append(trajectory_i)
 
         # Skip the restart point, and retain the first representative of each cell.
-        coverage_before = np.count_nonzero(visit_counts)
         segment_counts, segment_positions = count_visits(trajectory_i[1:])
         newly_visited = (visit_counts == 0) & (segment_counts > 0)
         visit_pos[newly_visited] = segment_positions[newly_visited]
         visit_counts += segment_counts
-        coverage_after = np.count_nonzero(visit_counts)
-        restart_coverage.append(coverage_after)
-        reward = int(coverage_after - coverage_before)
+        reward = int(np.count_nonzero(newly_visited))
+        restart_coverage.append(restart_coverage[-1] + reward)
 
         steps_used += n_steps
         remaining_fraction = (total_budget - steps_used) / total_budget
@@ -82,15 +83,9 @@ def run_episode(model, device, seed, epsilon=0.0):
             visit_counts=visit_counts, visit_pos=visit_pos,
         )
         transitions.append((observation, action, reward, next_observation, done))
-        print(f"Restart {i}: action={action}, reward={reward}, "
-              f"coverage={coverage_after}/{visit_counts.size}, "
-              f"remaining={remaining_fraction:.1f}, done={done}")
-        if done:
-            break
 
     assert steps_used == total_budget
     assert visit_counts.sum() == total_budget + 1
-    print(f"Total simulation steps: {steps_used}; stored transitions: {len(transitions)}")
     return transitions, restart_coverage, segments
 
 
@@ -127,16 +122,21 @@ def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0):
     return loss.item()
 
 
-if __name__ == "__main__":
-    device = create_device()
-    seed = 42
+def train(num_episodes=100, seed=42, output_root="runs", device=None):
+    if not isinstance(num_episodes, int) or num_episodes < 1:
+        raise ValueError("num_episodes must be a positive integer")
+    device = create_device() if device is None else torch.device(device)
     torch.manual_seed(seed)
     random.seed(seed)
 
-    model = DQN(n_observations=4 * GRID_SIZE ** 2 + 1, n_actions=GRID_SIZE ** 2).to(device)
+    model_kwargs = dict(n_observations=4 * GRID_SIZE ** 2 + 1,
+                        n_actions=GRID_SIZE ** 2, hidden_size=128)
+    model = DQN(**model_kwargs).to(device)
+    before = evaluate_policy(model, device)
+    model.train()
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-    target_model = DQN(n_observations=4 * GRID_SIZE ** 2 + 1, n_actions=GRID_SIZE ** 2).to(device)
+    target_model = DQN(**model_kwargs).to(device)
     target_model.load_state_dict(model.state_dict())
     target_model.eval()
     target_model.requires_grad_(False)
@@ -145,25 +145,89 @@ if __name__ == "__main__":
     batch_size = 32
     updates = 0
     target_update_interval = 5
-    for episode in range(10):
-        episode_seed = seed + 10 * episode
-        epsilon = max(0.1, 1.0 - 0.1 * episode)
-        
-        transitions, restart_coverage, segments = run_episode(
-            model, device, episode_seed, epsilon=epsilon,
-        )
-        for transition in transitions:
-            memory.push(*transition)
+    output_root = Path(output_root)
+    output_root.mkdir(parents=True, exist_ok=True)
+    run_dir = Path(mkdtemp(prefix=f"dqn_seed{seed}_", dir=output_root))
+    print(f"Training outputs: {run_dir.resolve()}")
+    total_steps = 0
+    fields = ["episode", "seed", "epsilon", "initial_cells", "final_cells",
+              "coverage_fraction", "total_reward", "simulation_steps",
+              "cumulative_steps", "loss", "replay_size", "optimizer_updates"]
+    with (run_dir / "metrics.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        for episode in range(num_episodes):
+            episode_seed = seed + 10 * episode
+            epsilon = max(0.1, 1.0 - 0.1 * episode)
+            transitions, restart_coverage, segments = run_episode(
+                model, device, episode_seed, epsilon=epsilon,
+            )
+            for transition in transitions:
+                memory.push(*transition)
 
-        if len(memory) >= batch_size:
-            batch = memory.sample(batch_size)
-            loss = optimize_model(model, target_model, optimizer, batch, device)
-            updates += 1
-            if updates % target_update_interval == 0:
-                target_model.load_state_dict(model.state_dict())
-            print(f"Episode {episode + 1}: epsilon={epsilon:.2f}, "
-                  f"replay={len(memory)}, update={updates}, loss={loss:.4f}")
-        else:
-            print(f"Episode {episode + 1}: epsilon={epsilon:.2f}, "
-                  f"collecting replay ({len(memory)}/{batch_size})")
-    
+            loss = None
+            if len(memory) >= batch_size:
+                batch = memory.sample(batch_size)
+                loss = optimize_model(model, target_model, optimizer, batch, device)
+                updates += 1
+                if updates % target_update_interval == 0:
+                    target_model.load_state_dict(model.state_dict())
+
+            loss_text = "warming up" if loss is None else f"{loss:.4f}"
+            print(f"Episode {episode + 1}: cells={restart_coverage[-1]}, "
+                  f"epsilon={epsilon:.2f}, replay={len(memory)}, "
+                  f"update={updates}, loss={loss_text}")
+
+            steps = sum(len(segment) - 1 for segment in segments)
+            total_steps += steps
+            writer.writerow(dict(
+                episode=episode + 1, seed=episode_seed, epsilon=epsilon,
+                initial_cells=restart_coverage[0], final_cells=restart_coverage[-1],
+                coverage_fraction=restart_coverage[-1] / GRID_SIZE ** 2,
+                total_reward=sum(transition[2] for transition in transitions),
+                simulation_steps=steps, cumulative_steps=total_steps, loss=loss,
+                replay_size=len(memory), optimizer_updates=updates,
+            ))
+            handle.flush()
+
+            # Write separately so an interrupted save leaves the previous checkpoint intact.
+            temporary_path = run_dir / "checkpoint.tmp"
+            torch.save({
+                "model_state_dict": model.state_dict(), "model_kwargs": model_kwargs,
+                "episode": episode + 1, "seed": seed,
+                "episode_seed": episode_seed, "optimizer_updates": updates,
+                "simulation_steps": total_steps,
+            }, temporary_path)
+            temporary_path.replace(run_dir / "checkpoint.pt")
+
+    after = evaluate_policy(model, device)
+    before_cells = np.array([result["final_cells"] for result in before])
+    after_cells = np.array([result["final_cells"] for result in after])
+
+    print(f"Before training: {before_cells.mean():.1f} cells")
+    print(f"After training:  {after_cells.mean():.1f} cells")
+    print(f"Mean change:     {(after_cells - before_cells).mean():+.1f} cells")
+    return run_dir
+
+
+def evaluate_policy(model, device, base_seed=2000, num_runs=100):
+    model.eval()
+    results = []
+    for run in range(num_runs):
+        episode_seed = base_seed + 10 * run
+
+        _, coverage, _ = run_episode(
+            model, device, seed=episode_seed, epsilon=0.0,
+        )
+
+        results.append({
+            "seed": episode_seed,
+            "final_cells": coverage[-1],
+            "coverage": coverage,
+        })
+
+    return results
+
+
+if __name__ == "__main__":
+    train()
