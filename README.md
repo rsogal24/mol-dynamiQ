@@ -45,7 +45,7 @@ The scientific contribution sought is evidence about **when learned restart sele
 | Validated trained policy and held-out DQN benchmark | Planned; not currently supplied |
 | Spatial frontier baseline | Planned |
 | Multiple landscape families and frozen train/validation/test splits | Planned |
-| Automated timing, failure records, and versioned result exports | Planned |
+| Per-run timing, source hashes, uniform results, Q diagnostics | Implemented for the local comparison suite; comprehensive failure accounting remains planned |
 | Real molecular dynamics evaluation | Future validation stage |
 
 ## 3. Toy simulation environment
@@ -179,12 +179,14 @@ The network is a multilayer perceptron:
 
 Outputs are predicted returns, not probabilities. The final layer has no softmax. Replay memory stores `(state, action, reward, next_state, done)` tuples.
 
-For a sampled transition, the target is
+Both hidden layers default to width 128. Use `--hidden-size 256` to test wider layers while keeping the input and action dimensions unchanged. The chosen width is saved in the configuration, checkpoint, and validation summary.
+
+The current implementation uses Double DQN. The online network selects the best valid next action, $a^*=\arg\max_{a'\in\mathcal{A}(o_{k+1})}Q_\theta(o_{k+1},a')$, and the target network evaluates it:
 
 $$
 y_k=\begin{cases}
 r_k,&\text{if terminal},\\
-r_k+\gamma\max_{a'\in\mathcal{A}(o_{k+1})}Q_{\bar\theta}(o_{k+1},a'),&\text{otherwise}.
+r_k+\gamma Q_{\bar\theta}(o_{k+1},a^*),&\text{otherwise}.
 \end{cases}
 $$
 
@@ -195,7 +197,7 @@ flowchart LR
     A["Campaign with epsilon-greedy policy"] --> B["Replay memory: observed transitions"]
     B --> C["Sample minibatch"]
     C --> D["Online network: Q for chosen action"]
-    C --> E["Frozen target network: best valid next action"]
+    C --> E["Target network evaluates the online network's best valid next action"]
     E --> F["Reward plus future value; terminal target is reward"]
     D --> G["Smooth L1 loss"]
     F --> G
@@ -208,23 +210,23 @@ flowchart LR
 
 | Hyperparameter or behavior | Current implementation |
 |---|---|
-| Training episodes | 10 |
+| Training episodes | 100 |
 | Simulation steps per episode | 100,000 |
-| Total training simulation steps | 1,000,000 |
+| Total training simulation steps | 10,000,000, excluding validation |
 | Transitions per episode | Nine |
 | Replay capacity | 10,000 transitions |
 | Minibatch size | 32 |
-| Optimizer | Adam, learning rate 0.001 |
-| Discount factor | 1.0 |
+| Optimizer | Adam, default learning rate 0.0003; configurable |
+| Discount factor | 1.0 by default; configurable with `--gamma` |
 | Loss | Smooth L1 |
 | Gradient norm limit | 10 |
-| Exploration | Epsilon decreases from 1.0 to 0.1 over ten episodes |
-| Update schedule | One minibatch after each episode once replay contains at least 32 transitions |
-| Target synchronization | Hard copy every five optimizer updates |
+| Exploration | Linear decay from 1.0 to 0.1 by episode ten by default; endpoints and duration configurable |
+| Update schedule | Configurable minibatches per episode (default one), once replay contains at least 32 transitions |
+| Target synchronization | Hard copy every five optimizer updates by default; configurable |
 | Episode seed | `42 + 10 * episode_index` |
 | Device selection | CUDA, otherwise MPS, otherwise CPU |
 
-This demonstration collects 90 transitions and performs seven optimizer updates. It is intended to exercise the learning machinery, not to establish convergence. It saves weights and episode metrics but does not run a separate evaluation campaign. The current demonstration seeds overlap the exploratory baseline seeds, so they must not be presented as held-out evaluation seeds.
+The default run collects 900 transitions and performs 97 optimizer updates. It also runs 100 greedy validation campaigns before training and another 100 afterward, using the same validation base seeds 2000, 2010, ..., 2990. Training plus validation consumes 30 million integration steps. These runs do not establish convergence or cross-landscape generalization. Training seeds overlap the earlier exploratory baseline seeds, which must not be presented as held-out test seeds.
 
 ## 6. Conventional sampling baselines
 
@@ -323,7 +325,7 @@ Equal simulation-step budgets isolate sampling behavior in the toy environment. 
 | End-to-end evaluation | Complete campaign runtime, including selection and bookkeeping |
 | Total research cost | Training, tuning, failed attempts, and evaluation; state any amortization assumptions |
 
-Disable plotting during timing and record software versions and hardware. Report accelerator synchronization conventions when timing GPU work. Automated timing and cost reports are not currently implemented. Modal or cluster execution is a deployment option, not an experimental result or a configured workflow in this repository.
+Disable plotting during timing and record software versions and hardware. Report accelerator synchronization conventions when timing GPU work. The local comparison suite records phase timings, including combined simulation/selection time and optimization with diagnostic overhead; inference-only timing and comprehensive cost reports remain planned. Modal or cluster execution is a deployment option, not an experimental result or a configured workflow in this repository.
 
 ### 8.4 Failed episodes
 
@@ -347,7 +349,6 @@ Grid-resolution changes alter both the metric and the current network dimensions
 
 ## 9. Installation and use
 
-For a line-by-line explanation of observations, action masking, replay memory, DQN optimization, training, and checkpoint saving, read the [training walkthrough](training_walkthrough.md).
 
 Python 3.10 or newer is declared in the package metadata. From the repository root, create an environment and install the package and development requirements:
 
@@ -366,10 +367,37 @@ If using an existing environment, activate it instead of creating another. Core 
 python -m model.training
 ```
 
-Run it as a module so imports resolve through the installed package. This executes ten simulation campaigns and prints one summary per episode: coverage, epsilon, replay size, update count, and loss (or `warming up`). Each invocation creates a unique `runs/dqn_seed42_<suffix>/` directory relative to the working directory, protecting previous runs from overwriting. Generated runs are ignored by Git.
+Run it as a module so imports resolve through the installed package. This executes the training and before/after validation campaigns described above and prints one summary per training episode: coverage, epsilon, replay size, update count, and loss (or `warming up`). Each invocation creates a unique `runs/dqn_seed42_<suffix>/` directory relative to the working directory, protecting previous runs from overwriting. Generated runs are ignored by Git.
+
+Change the tuning parameters without editing the loop:
+
+```bash
+# Reference configuration
+python -m model.training --learning-rate 0.0003 --decay-episodes 10 --updates-per-episode 1
+
+# Change only epsilon decay
+python -m model.training --learning-rate 0.0003 --decay-episodes 80 --updates-per-episode 1
+
+# Change only updates per episode
+python -m model.training --learning-rate 0.0003 --decay-episodes 10 --updates-per-episode 4
+```
+
+`--epsilon-start` and `--epsilon-end` default to 1.0 and 0.1. `--decay-episodes` specifies the episode at which epsilon reaches its final value, counting the first episode as one; it must be at least two. Additional updates resample replay batches without generating extra trajectories. Loss is averaged over that episode's updates. `--target-update-interval` counts optimizer updates, with a default of five. `--gamma 0` disables future-value bootstrapping for diagnosis and changes the objective to immediate segment reward; the default `--gamma 1` retains the final-coverage objective. Validation Q files retain undiscounted `realized_return` and add `discounted_return` for comparison with the chosen gamma. Use `python -m model.training --help` to list the flags. These arguments are also available as keyword parameters to `train()`.
+
+`--balanced-replay --warmup-episodes 16` samples 16 terminal and 16 nonterminal transitions per batch, without replacement within either group. Warm-up campaigns use entirely random restart selection and perform no optimizer updates; epsilon decay begins after warm-up. The total episode count includes warm-up. Use the same warm-up in the ordinary-replay control; for 100 learning campaigns after 16 warm-up campaigns, call `train(num_episodes=116, warmup_episodes=16, ...)`. Both runs record a warm-up replay hash so their initial experience can be compared. Balancing deliberately changes the weighting of terminal examples; it is an experimental option, not a validated default.
+
+- `config.json`: training episode count, base seed, learning rate, epsilon endpoints and decay duration, updates per episode, batch size, and target-copy interval. The same dictionary is stored as `training_config` in the checkpoint.
+- `validation.csv`: per-seed final coverage before and after training, plus after-minus-before differences; written after validation completes.
+- `validation_summary.json`: unrounded validation means and their difference, with run settings. The comparison suite aggregates these after its jobs finish, avoiding concurrent writes to a shared CSV. Standalone runs do not modify the historical `runs/comparison.csv`.
+- `validation_before.csv` and `validation_after.csv`: coverage progression and final coverage for each validation seed.
+- `q_diagnostics.csv`: prediction/target statistics, remaining-cell-bound violations, and terminal prediction error for every optimizer update.
+- `validation_q_before.csv` and `validation_q_after.csv`: per-decision Q-values and realized remaining returns during greedy validation.
+- `timing.json`: evaluation, rollout, optimization, and total wall-clock timings.
 
 - `metrics.csv`: one row per completed episode, containing the dynamics seed, epsilon, initial/final cell counts, final coverage fraction, total reward, episode/cumulative integration steps, loss, replay size, and optimizer-update count. Loss is blank during replay warmup. Coverage and reward describe the rollout before that episode's optimizer update.
 - `checkpoint.pt`: latest completed episode's weights after its optimizer update, together with network dimensions, seed, episode number, cumulative simulation steps, and update count. A temporary file is replaced atomically so an interrupted save preserves the preceding checkpoint. The checkpoint's episode number identifies the saved weights if the CSV extends beyond it after a failed save.
+
+To rerun the initial `1e-3` configuration and A–D into identically structured folders, use `python -m model.compare_runs --workers 5`. See the [Q-value audit guide](docs/q_value_audit.md) for the exact configurations, file schema, and interpretation. Each suite uses a fresh output directory and preserves earlier runs.
 
 Reload a checkpoint for inference using its printed run directory:
 
@@ -385,7 +413,15 @@ model.eval()
 model.requires_grad_(False)
 ```
 
-These are inference checkpoints, not exact training-resumption snapshots: optimizer state, replay memory, target weights, and RNG states are not stored. For a different episode count, call `train(num_episodes=..., seed=..., output_root=...)` from `model.training`; the current epsilon schedule still reaches 0.1 at episode ten and remains there. A decreasing loss alone does not establish better exploration.
+These are inference checkpoints, not exact training-resumption snapshots: optimizer state, replay memory, target weights, and RNG states are not stored. For a different episode count, call `train(num_episodes=..., seed=..., output_root=...)` from `model.training`; changing episode count does not automatically change the epsilon decay duration. Keep all training dynamics-seed blocks separate from validation seeds 2000–2999 when increasing training length or changing its seed. A decreasing loss alone does not establish better exploration.
+
+### Local GPU duration diagnostic
+
+For the local M4 GPU duration diagnostic, run `python -m model.long_run` from a normal macOS Terminal. It requires working PyTorch MPS access and exits if the GPU is unavailable. The run uses balanced Double DQN, 16 random warm-up campaigns, 1,000 learning campaigns, four updates per learning campaign, and otherwise the settings from the online replay comparison. Training uses dynamics seeds 42–10201; validation uses 1000000–1000999. This is one training replicate on the existing landscape, with a new validation seed set; its scores are not directly paired with the previous CPU experiment.
+
+To add two MPS training replicates, use `python -m model.long_run --seeds 20042 40042`. They run sequentially, use the same validation campaigns, and write separate unique run directories. Their training dynamics seed ranges are 20042–30201 and 40042–50201, respectively. The default invocation still runs seed 42.
+
+Results go to a unique directory under `runs/mps_long_training/`. In addition to the standard outputs, `episode_116/`, `episode_266/`, and `episode_516/` contain weights and validation results after 100, 250, and 500 learning campaigns. The final weights and validation cover 1,000 learning campaigns. `learning_curve.csv` summarizes coverage, terminal prediction error, and Q-bound violations at each evaluation. The generic `train(validation_episodes=(...))` argument counts completed campaigns **including warm-up**; the final evaluation is automatic. Intermediate evaluation time is recorded separately. Trajectory simulation still runs on the CPU, so this small model may receive little GPU speedup. Checkpoints support inference, not exact training resumption.
 
 ### Open the baseline experiments
 
@@ -401,10 +437,10 @@ Select the kernel associated with the installed environment, then run cells in o
 ### Run the existing tests
 
 ```bash
-python -m pytest tests/test_training.py -q
+python -m pytest tests/test_q_audit.py -q
 ```
 
-The tests cover action validity, observation/budget behavior, reproducible episode accounting, replay transitions, and optimizer/target-network behavior. They test implementation correctness, not scientific performance or generalization.
+The audit tests check that diagnostics preserve weight updates and action masking, terminal statistics handle missing terminal samples correctly, and completed runs share the same saved files and paired validation seeds. Synthetic episodes keep output tests inexpensive. They do not establish scientific performance or generalization.
 
 ## 10. Repository layout
 

@@ -29,8 +29,17 @@ class ReplayMemory:
         """Save a transition"""
         self.memory.append(Transition(*args))
 
-    def sample(self, batch_size):
-        return random.sample(self.memory, batch_size)
+    def sample(self, batch_size, terminal_count=None):
+        if terminal_count is None:
+            return random.sample(self.memory, batch_size)
+        if type(terminal_count) is not int or not 0 <= terminal_count <= batch_size:
+            raise ValueError("terminal_count must be an integer between zero and batch_size")
+        terminal = [item for item in self.memory if item.done]
+        nonterminal = [item for item in self.memory if not item.done]
+        if len(terminal) < terminal_count or len(nonterminal) < batch_size - terminal_count:
+            raise ValueError("Not enough distinct transitions for the requested replay balance")
+        return (random.sample(terminal, terminal_count)
+                + random.sample(nonterminal, batch_size - terminal_count))
 
     def __len__(self):
         return len(self.memory)

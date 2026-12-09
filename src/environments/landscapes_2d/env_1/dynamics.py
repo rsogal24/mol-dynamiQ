@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 if __package__:
     from .landscapes import double_well_gradient, double_well_energy
 else:
-    from landscapes import double_well_gradient, double_well_energy
+    from .landscapes import double_well_gradient, double_well_energy
 
 LOWER_BOUND = -2.0
 UPPER_BOUND = 2.0

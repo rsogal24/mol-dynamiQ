@@ -1,7 +1,13 @@
+import argparse
 import csv
+import json
 import random
+import platform
+import hashlib
+import shutil
 from pathlib import Path
 from tempfile import mkdtemp
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -9,6 +15,12 @@ import torch
 from environments.landscapes_2d.env_1.dynamics import GRID_SIZE, count_visits, gen_traj
 from model.data_prep import create_device, build_observation_vector
 from model.model import DQN, Transition, ReplayMemory
+
+
+Q_FIELDS = ["q_mean", "q_min", "q_max", "target_mean", "target_max",
+            "q_above_bound_fraction", "q_below_zero_fraction",
+            "target_above_bound_fraction", "max_bound_excess", "td_mae",
+            "terminal_count", "terminal_mae"]
 
 
 def generate_dqn_pos(model, device, budget_fraction, visit_counts, visit_pos,
@@ -89,7 +101,8 @@ def run_episode(model, device, seed, epsilon=0.0):
     return transitions, restart_coverage, segments
 
 
-def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0):
+def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0,
+                   diagnostics=None):
     batch = Transition(*zip(*batch))
     states = torch.cat(batch.state).to(device)
     actions = torch.tensor(batch.action, dtype=torch.long, device=device).unsqueeze(1)
@@ -102,19 +115,42 @@ def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0):
     with torch.no_grad():
         future_values = torch.zeros_like(rewards)
         nonterminal = ~done
-        if nonterminal.any().item():
+        if gamma != 0 and nonterminal.any().item():
             next_q = target_model(next_states[nonterminal])
             n_cells = GRID_SIZE ** 2
             valid_next = next_states[nonterminal, n_cells:2 * n_cells].bool()
             if not valid_next.any(dim=1).all().item():
                 raise ValueError("Nonterminal next states must have valid restart cells")
-            future_values[nonterminal] = next_q.masked_fill(~valid_next, float("-inf")).max(dim=1).values
+            online_next_q = model(next_states[nonterminal])
+            next_actions = online_next_q.masked_fill(
+                ~valid_next, float("-inf")
+            ).argmax(dim=1, keepdim=True)
+            # next_q already contains predictions from target_model.
+            future_values[nonterminal] = next_q.gather(
+                 1, next_actions
+            ).squeeze(1)
         # Terminal transitions retain zero future value, avoiding any bootstrap.
         targets = rewards + gamma * future_values
 
     loss = torch.nn.functional.smooth_l1_loss(predictions, targets)
     if not torch.isfinite(loss).item():
         raise FloatingPointError("Nonfinite DQN loss")
+    if diagnostics is not None:
+        with torch.no_grad():
+            bound = GRID_SIZE ** 2 - states[:, GRID_SIZE ** 2:2 * GRID_SIZE ** 2].sum(1)
+            diagnostics.update(
+                q_mean=predictions.mean().item(), q_min=predictions.min().item(),
+                q_max=predictions.max().item(), target_mean=targets.mean().item(),
+                target_max=targets.max().item(),
+                q_above_bound_fraction=(predictions > bound + 1e-5).float().mean().item(),
+                q_below_zero_fraction=(predictions < -1e-5).float().mean().item(),
+                target_above_bound_fraction=(targets > bound + 1e-5).float().mean().item(),
+                max_bound_excess=(predictions - bound).max().item(),
+                td_mae=(predictions - targets).abs().mean().item(),
+                terminal_count=int(done.sum().item()),
+                terminal_mae=(predictions[done] - rewards[done]).abs().mean().item()
+                if done.any().item() else None,
+            )
     optimizer.zero_grad()
     loss.backward()
     torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
@@ -122,19 +158,51 @@ def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0):
     return loss.item()
 
 
-def train(num_episodes=100, seed=42, output_root="runs", device=None):
+def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
+          learning_rate=3e-4, epsilon_start=1.0, epsilon_end=0.1,
+          decay_episodes=10, updates_per_episode=1, run_name=None,
+          validation_seed=2000, validation_runs=100, gamma=1.0,
+          target_update_interval=5, hidden_size=128, balanced_replay=False,
+          warmup_episodes=0, validation_episodes=()):
     if not isinstance(num_episodes, int) or num_episodes < 1:
         raise ValueError("num_episodes must be a positive integer")
+    if not np.isfinite(learning_rate) or learning_rate <= 0:
+        raise ValueError("learning_rate must be finite and positive")
+    if not 0 <= epsilon_end <= epsilon_start <= 1:
+        raise ValueError("epsilon must satisfy 0 <= epsilon_end <= epsilon_start <= 1")
+    if type(decay_episodes) is not int or decay_episodes < 2:
+        raise ValueError("decay_episodes must be an integer of at least 2")
+    if type(updates_per_episode) is not int or updates_per_episode < 1:
+        raise ValueError("updates_per_episode must be a positive integer")
+    if type(validation_runs) is not int or validation_runs < 1:
+        raise ValueError("validation_runs must be a positive integer")
+    if not np.isfinite(gamma) or not 0 <= gamma <= 1:
+        raise ValueError("gamma must be finite and between zero and one")
+    if type(target_update_interval) is not int or target_update_interval < 1:
+        raise ValueError("target_update_interval must be a positive integer")
+    if type(hidden_size) is not int or hidden_size < 1:
+        raise ValueError("hidden_size must be a positive integer")
+    if type(warmup_episodes) is not int or not 0 <= warmup_episodes < num_episodes:
+        raise ValueError("warmup_episodes must be an integer from zero to num_episodes - 1")
+    if balanced_replay and warmup_episodes < 16:
+        raise ValueError("Balanced replay requires at least 16 warm-up episodes")
+    validation_episodes = tuple(validation_episodes)
+    if any(type(episode) is not int or not warmup_episodes < episode < num_episodes
+           for episode in validation_episodes) or len(set(validation_episodes)) != len(validation_episodes):
+        raise ValueError("validation_episodes must be distinct episode numbers after warm-up and before the final episode")
+    if max(seed, validation_seed) < min(seed + 10 * num_episodes, validation_seed + 10 * validation_runs):
+        raise ValueError("Training and validation dynamics seed blocks overlap")
+    if run_name is not None and (not run_name or Path(run_name).name != run_name or run_name in (".", "..")):
+        raise ValueError("run_name must be a single directory name")
+    started = perf_counter()
     device = create_device() if device is None else torch.device(device)
     torch.manual_seed(seed)
     random.seed(seed)
 
     model_kwargs = dict(n_observations=4 * GRID_SIZE ** 2 + 1,
-                        n_actions=GRID_SIZE ** 2, hidden_size=128)
+                        n_actions=GRID_SIZE ** 2, hidden_size=hidden_size)
     model = DQN(**model_kwargs).to(device)
-    before = evaluate_policy(model, device)
-    model.train()
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
     target_model = DQN(**model_kwargs).to(device)
     target_model.load_state_dict(model.state_dict())
@@ -144,39 +212,98 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None):
     memory = ReplayMemory(capacity=10000)
     batch_size = 32
     updates = 0
-    target_update_interval = 5
     output_root = Path(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
-    run_dir = Path(mkdtemp(prefix=f"dqn_seed{seed}_", dir=output_root))
-    print(f"Training outputs: {run_dir.resolve()}")
+    if run_name is None:
+        run_dir = Path(mkdtemp(prefix=f"dqn_seed{seed}_", dir=output_root))
+    else:
+        run_dir = output_root / run_name
+        run_dir.mkdir()  # Refuse to overwrite an existing experiment.
+    training_config = dict(
+        num_episodes=num_episodes, seed=seed, learning_rate=learning_rate,
+        epsilon_start=epsilon_start, epsilon_end=epsilon_end,
+        decay_episodes=decay_episodes, updates_per_episode=updates_per_episode,
+        batch_size=batch_size, target_update_interval=target_update_interval,
+        algorithm="Double DQN", balanced_replay=balanced_replay, warmup_episodes=warmup_episodes,
+        validation_episodes=list(validation_episodes),
+        validation_seed=validation_seed, validation_runs=validation_runs,
+        device=str(device), torch_threads=torch.get_num_threads(),
+        replay_capacity=10000, gamma=gamma, gradient_clip_norm=10.0,
+        total_budget=100000, segment_steps=10000, dt=0.0005, temperature=0.2,
+        mobility=1.0, grid_size=GRID_SIZE, bounds=[-2.0, 2.0],
+        model_kwargs=model_kwargs, python_version=platform.python_version(),
+        torch_version=str(torch.__version__), numpy_version=np.__version__,
+    )
+    source_root = Path(__file__).resolve().parents[1]
+    training_config["source_sha256"] = {
+        str(path.relative_to(source_root)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(source_root.rglob("*.py"))
+    }
+    (run_dir / "config.json").write_text(json.dumps(training_config, indent=2) + "\n")
+    print(f"Training outputs: {run_dir.resolve()}", flush=True)
+    evaluation_started = perf_counter()
+    before = evaluate_policy(model, device, validation_seed, validation_runs,
+                             gamma=gamma,
+                             output_path=run_dir / "validation_before.csv",
+                             q_path=run_dir / "validation_q_before.csv")
+    before_seconds = perf_counter() - evaluation_started
+    model.train()
+    rollout_seconds = 0.0
+    optimization_seconds = 0.0
+    intermediate_validation_seconds = 0.0
     total_steps = 0
+    warmup_digest = hashlib.sha256()
     fields = ["episode", "seed", "epsilon", "initial_cells", "final_cells",
               "coverage_fraction", "total_reward", "simulation_steps",
               "cumulative_steps", "loss", "replay_size", "optimizer_updates"]
-    with (run_dir / "metrics.csv").open("w", newline="") as handle:
+    with (run_dir / "metrics.csv").open("w", newline="") as handle, \
+            (run_dir / "q_diagnostics.csv").open("w", newline="") as q_handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
+        q_writer = csv.DictWriter(q_handle, fieldnames=["episode", "update", "loss"] + Q_FIELDS)
+        q_writer.writeheader()
         for episode in range(num_episodes):
             episode_seed = seed + 10 * episode
-            epsilon = max(0.1, 1.0 - 0.1 * episode)
+            progress = min(max(episode - warmup_episodes, 0) / (decay_episodes - 1), 1.0)
+            epsilon = 1.0 if episode < warmup_episodes else epsilon_start + progress * (epsilon_end - epsilon_start)
+            rollout_started = perf_counter()
             transitions, restart_coverage, segments = run_episode(
                 model, device, episode_seed, epsilon=epsilon,
             )
+            rollout_seconds += perf_counter() - rollout_started
             for transition in transitions:
                 memory.push(*transition)
+                if episode < warmup_episodes:
+                    state, action, reward, next_state, done = transition
+                    warmup_digest.update(state.detach().cpu().numpy().tobytes())
+                    warmup_digest.update(next_state.detach().cpu().numpy().tobytes())
+                    warmup_digest.update(np.array([action, reward, done], dtype=np.int64).tobytes())
+            if episode + 1 == warmup_episodes:
+                training_config["warmup_replay_sha256"] = warmup_digest.hexdigest()
+                (run_dir / "config.json").write_text(json.dumps(training_config, indent=2) + "\n")
 
             loss = None
-            if len(memory) >= batch_size:
-                batch = memory.sample(batch_size)
-                loss = optimize_model(model, target_model, optimizer, batch, device)
-                updates += 1
-                if updates % target_update_interval == 0:
-                    target_model.load_state_dict(model.state_dict())
+            if episode >= warmup_episodes and len(memory) >= batch_size:
+                losses = []
+                for _ in range(updates_per_episode):
+                    batch = memory.sample(batch_size, terminal_count=16 if balanced_replay else None)
+                    diagnostics = {}
+                    optimization_started = perf_counter()
+                    batch_loss = optimize_model(model, target_model, optimizer, batch, device,
+                                                gamma=gamma, diagnostics=diagnostics)
+                    optimization_seconds += perf_counter() - optimization_started
+                    losses.append(batch_loss)
+                    updates += 1
+                    q_writer.writerow(dict(episode=episode + 1, update=updates,
+                                           loss=batch_loss, **diagnostics))
+                    if updates % target_update_interval == 0:
+                        target_model.load_state_dict(model.state_dict())
+                loss = float(np.mean(losses))
 
             loss_text = "warming up" if loss is None else f"{loss:.4f}"
             print(f"Episode {episode + 1}: cells={restart_coverage[-1]}, "
                   f"epsilon={epsilon:.2f}, replay={len(memory)}, "
-                  f"update={updates}, loss={loss_text}")
+                  f"update={updates}, loss={loss_text}", flush=True)
 
             steps = sum(len(segment) - 1 for segment in segments)
             total_steps += steps
@@ -189,6 +316,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None):
                 replay_size=len(memory), optimizer_updates=updates,
             ))
             handle.flush()
+            q_handle.flush()
 
             # Write separately so an interrupted save leaves the previous checkpoint intact.
             temporary_path = run_dir / "checkpoint.tmp"
@@ -197,37 +325,142 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None):
                 "episode": episode + 1, "seed": seed,
                 "episode_seed": episode_seed, "optimizer_updates": updates,
                 "simulation_steps": total_steps,
+                "training_config": training_config,
             }, temporary_path)
             temporary_path.replace(run_dir / "checkpoint.pt")
+            if episode + 1 in validation_episodes:
+                milestone = run_dir / f"episode_{episode + 1}"
+                milestone.mkdir()
+                shutil.copyfile(run_dir / "checkpoint.pt", milestone / "checkpoint.pt")
+                evaluation_started = perf_counter()
+                evaluate_policy(model, device, validation_seed, validation_runs,
+                                gamma=gamma, output_path=milestone / "validation.csv",
+                                q_path=milestone / "validation_q.csv")
+                intermediate_validation_seconds += perf_counter() - evaluation_started
+                model.train()
 
-    after = evaluate_policy(model, device)
+    evaluation_started = perf_counter()
+    after = evaluate_policy(model, device, validation_seed, validation_runs,
+                            gamma=gamma,
+                            output_path=run_dir / "validation_after.csv",
+                            q_path=run_dir / "validation_q_after.csv")
+    after_seconds = perf_counter() - evaluation_started
+    if not before or [result["seed"] for result in before] != [result["seed"] for result in after]:
+        raise ValueError("Before/after validation must use the same nonempty seed sequence")
     before_cells = np.array([result["final_cells"] for result in before])
     after_cells = np.array([result["final_cells"] for result in after])
+    differences = after_cells - before_cells
+
+    with (run_dir / "validation.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["seed", "before_cells", "after_cells", "difference_cells"])
+        writer.writerows(
+            (result["seed"], initial, final, difference)
+            for result, initial, final, difference in zip(before, before_cells, after_cells, differences)
+        )
+
+    summary = dict(
+        run=run_dir.name, num_episodes=num_episodes, seed=seed,
+        learning_rate=learning_rate, epsilon_start=epsilon_start, epsilon_end=epsilon_end,
+        decay_episodes=decay_episodes, updates_per_episode=updates_per_episode,
+        gamma=gamma, target_update_interval=target_update_interval,
+        hidden_size=hidden_size,
+        balanced_replay=balanced_replay, warmup_episodes=warmup_episodes,
+        optimizer_updates=updates, validation_runs=len(before),
+        before_mean_cells=float(before_cells.mean()), after_mean_cells=float(after_cells.mean()),
+        mean_difference_cells=float(differences.mean()), source="computed", notes="",
+    )
+    (run_dir / "validation_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    timings = dict(before_validation_seconds=before_seconds,
+                   intermediate_validation_seconds=intermediate_validation_seconds,
+                   training_rollout_seconds=rollout_seconds,
+                   optimization_with_diagnostics_seconds=optimization_seconds,
+                   after_validation_seconds=after_seconds,
+                   total_seconds=perf_counter() - started)
+    (run_dir / "timing.json").write_text(json.dumps(timings, indent=2) + "\n")
 
     print(f"Before training: {before_cells.mean():.1f} cells")
     print(f"After training:  {after_cells.mean():.1f} cells")
-    print(f"Mean change:     {(after_cells - before_cells).mean():+.1f} cells")
+    print(f"Mean change:     {differences.mean():+.1f} cells")
     return run_dir
 
 
-def evaluate_policy(model, device, base_seed=2000, num_runs=100):
+def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
+                    output_path=None, q_path=None, gamma=1.0):
     model.eval()
     results = []
+    q_rows = []
     for run in range(num_runs):
         episode_seed = base_seed + 10 * run
 
-        _, coverage, _ = run_episode(
+        transitions, coverage, _ = run_episode(
             model, device, seed=episode_seed, epsilon=0.0,
         )
+        if q_path is not None:
+            with torch.no_grad():
+                states = torch.cat([item[0] for item in transitions])
+                actions = torch.tensor([item[1] for item in transitions], device=device)
+                q_values = model(states).gather(1, actions[:, None]).squeeze(1).cpu().tolist()
+                occupied = states[:, GRID_SIZE ** 2:2 * GRID_SIZE ** 2].sum(1).cpu().tolist()
+            returns = np.cumsum([item[2] for item in transitions][::-1])[::-1]
+            discounted_returns = []
+            value = 0.0
+            for transition in reversed(transitions):
+                value = transition[2] + gamma * value
+                discounted_returns.append(value)
+            discounted_returns.reverse()
+            for decision, (transition, q_value, cells, realized_return) in enumerate(zip(
+                    transitions, q_values, occupied, returns)):
+                q_rows.append(dict(
+                    seed=episode_seed, decision=decision, action=transition[1],
+                    occupied_cells=int(cells), remaining_cells=GRID_SIZE ** 2 - int(cells),
+                    q_value=q_value, bound_excess=q_value - (GRID_SIZE ** 2 - cells),
+                    reward=transition[2], realized_return=int(realized_return),
+                    discounted_return=discounted_returns[decision],
+                    done=transition[4], prediction_error=q_value - discounted_returns[decision],
+                ))
 
         results.append({
             "seed": episode_seed,
             "final_cells": coverage[-1],
             "coverage": coverage,
         })
+        if (run + 1) % 10 == 0 or run + 1 == num_runs:
+            print(f"Validation: {run + 1}/{num_runs}", flush=True)
+
+    if output_path is not None:
+        with Path(output_path).open("w", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["seed", "final_cells"] + [f"cells_at_{step}" for step in range(10000, 100001, 10000)])
+            writer.writerows((item["seed"], item["final_cells"], *item["coverage"]) for item in results)
+    if q_path is not None:
+        with Path(q_path).open("w", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(q_rows[0]))
+            writer.writeheader()
+            writer.writerows(q_rows)
 
     return results
 
 
 if __name__ == "__main__":
-    train()
+    parser = argparse.ArgumentParser(description="Train the restart DQN and evaluate it.")
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--epsilon-start", type=float, default=1.0)
+    parser.add_argument("--epsilon-end", type=float, default=0.1)
+    parser.add_argument("--decay-episodes", type=int, default=10)
+    parser.add_argument("--updates-per-episode", type=int, default=1)
+    parser.add_argument("--gamma", type=float, default=1.0)
+    parser.add_argument("--target-update-interval", type=int, default=5)
+    parser.add_argument("--hidden-size", type=int, default=128)
+    parser.add_argument("--balanced-replay", action="store_true")
+    parser.add_argument("--warmup-episodes", type=int, default=0)
+    parser.add_argument("--output-root", default="runs")
+    parser.add_argument("--run-name")
+    parser.add_argument("--device")
+    parser.add_argument("--torch-threads", type=int, default=1)
+    args = vars(parser.parse_args())
+    threads = args.pop("torch_threads")
+    if threads < 1:
+        parser.error("--torch-threads must be positive")
+    torch.set_num_threads(threads)
+    train(**args)
