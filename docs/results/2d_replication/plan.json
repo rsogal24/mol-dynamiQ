@@ -1,0 +1,37 @@
+{
+  "outcome": "Final unique grid cells at 100000 simulation steps",
+  "datasets": [
+    "test",
+    "holdout"
+  ],
+  "models": [
+    42,
+    20042,
+    40042
+  ],
+  "methods": [
+    "continuous",
+    "random_restart",
+    "least_visited",
+    "inverse_count",
+    "frontier"
+  ],
+  "primary": "Average 20 campaigns and three models within each landscape; two-sided paired t test across 20 landscape averages, conditional on the three trained checkpoints",
+  "multiplicity": "Holm across all ten primary comparisons (two sets times five baselines)",
+  "sensitivity": [
+    "Exact landscape-level sign flips of the model-averaged paired differences; separately Holm across ten",
+    "Crossed percentile bootstrap: resample three model IDs globally per draw and landscape IDs; test landscapes resampled within each of four fixed families, holdout within its single family; paired baseline kept with each landscape",
+    "Model-level paired t sensitivity across three whole-benchmark model gains (df=2), conditional on the fixed landscapes; separately Holm across ten"
+  ],
+  "bootstrap_replicates": 50000,
+  "bootstrap_seed": 20261210,
+  "intervals": "Pointwise 95% intervals plus Bonferroni simultaneous 95% intervals across ten contrasts for landscape t and crossed bootstrap",
+  "diagnostics": "Raw landscape differences, Q-Q plots, IQR flags, skewness, leave-one-landscape-out mean gains; retain all rows",
+  "caveats": [
+    "Exploratory: aggregate outcomes were already inspected; no further tuning performed",
+    "Three models poorly characterize tails of training variability; bootstrap cannot create new independent training seeds",
+    "Model and landscape factors are crossed, not 60 independent units; all models share evaluation campaign seeds",
+    "Minimum-distance rejection in landscape generation makes population independence approximate; inference is limited to these toy distributions",
+    "Test families are fixed and equally weighted; pooled landscape t is a conditional summary, supplemented by within-family stratified bootstrap"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "40042": {
+    "training_run": "runs/mixed_landscapes/seed40042_cyyxqyf_",
+    "holdout_run": "runs/env_6_holdout/mps_tgz4o3te",
+    "selected_episode": 1260,
+    "validation_mean_cells": 30.630000000000003,
+    "checkpoint_sha256": "da21489313d3c93ce4181466407da66dcae792bc631860dcd96432e9e82bf756"
+  },
+  "42": {
+    "training_run": "runs/mixed_landscapes/seed42_4u924hc_",
+    "holdout_run": "runs/env_6_holdout/mps_egmsmz2o",
+    "selected_episode": 1260,
+    "validation_mean_cells": 30.26,
+    "checkpoint_sha256": "66e78f0bd4a44123e922ac7024380c72b28af828ec2232d56ce06436596e4615"
+  },
+  "20042": {
+    "training_run": "runs/mixed_landscapes/seed20042_7ou7cbs7",
+    "holdout_run": "runs/env_6_holdout/mps_es2aaqo2",
+    "selected_episode": 660,
+    "validation_mean_cells": 30.840000000000003,
+    "checkpoint_sha256": "79c733b0566ceb4e94ceab29fceca3b3e6e21cdfc64f13a58c7f656e26e75e49"
+  }
+}

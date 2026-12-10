@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796869762.8504124,
-    "seen": 1796869764.861365,
-    "ast_hash": "d48c704b88341a2b29d43b5c7b2c1d99",
+    "mtime": 1796924411.8687809,
+    "seen": 1796924470.9686909,
+    "ast_hash": "bbf04a0bd348793b3b9a88bed6019920",
     "semantic_hash": ""
   },
   "requirements.txt": {
@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "src/environments/landscapes_2d/datasets/README.md": {
-    "mtime": 1796873828.4661958,
-    "seen": 1796873831.28093,
-    "ast_hash": "6db819e5204839f9f57812c582fd383a",
+    "mtime": 1796924434.608693,
+    "seen": 1796924470.968692,
+    "ast_hash": "bb9059b86bd742143bf1c60a53a8bdf2",
     "semantic_hash": ""
   },
   "src/environments/landscapes_2d/datasets/figs/training_examples.png": {
@@ -1551,6 +1551,54 @@
     "mtime": 1796874197.8899715,
     "seen": 1796874204.586664,
     "ast_hash": "f3e394a287eb2f1c08b555cfb6e83e25",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/aggregate.json": {
+    "mtime": 1796924300.3566537,
+    "seen": 1796924470.9686441,
+    "ast_hash": "49c1739b8a6f11d20101e001cb4f17c8",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/checkpoints.json": {
+    "mtime": 1796924300.3577178,
+    "seen": 1796924470.9686458,
+    "ast_hash": "156b7efb3c88052114fa4d96e66c9af4",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/plan.json": {
+    "mtime": 1796924300.355282,
+    "seen": 1796924470.968647,
+    "ast_hash": "c8d88f5863e778d8e30381324afe6282",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/provenance.json": {
+    "mtime": 1796924300.3555028,
+    "seen": 1796924470.968647,
+    "ast_hash": "0f848631a86c76a5def21b2d48216914",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/REPORT.md": {
+    "mtime": 1796924300.3567312,
+    "seen": 1796924470.9686909,
+    "ast_hash": "1aab01381db8e02078eb7a26a905a943",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/gain_intervals.png": {
+    "mtime": 1796924300.355753,
+    "seen": 1796924470.968693,
+    "ast_hash": "1285b3cb0e5b71a60be02a4061eac254",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/holdout_diagnostics.png": {
+    "mtime": 1796924300.356449,
+    "seen": 1796924470.968694,
+    "ast_hash": "dc5838df5374f1b901148c075f531333",
+    "semantic_hash": ""
+  },
+  "docs/results/2d_replication/test_diagnostics.png": {
+    "mtime": 1796924300.3560996,
+    "seen": 1796924470.968694,
+    "ast_hash": "c5ea14e77da78c4ffb3ae71f84a70f84",
     "semantic_hash": ""
   }
 }

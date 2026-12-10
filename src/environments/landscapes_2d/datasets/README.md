@@ -2,6 +2,8 @@
 
 These are **landscape instances**, specified by energy functions and parameters. Trajectories are generated on demand. They are not 100 precomputed trajectories or 100 unrelated physical models.
 
+**Completed evaluation:** all three training replicates (42, 20042, 40042), their validation-selected ordinary tests, the separate env_6 evaluations, and both five-method heuristic benchmarks are complete. See the [main results](../../../../README.md#main-results-replicated-landscape-generalization) and [statistical report](../../../../docs/results/2d_replication/REPORT.md). The sections below document the frozen protocol and how to rerun it; local parent checkpoints are required for the MPS continuation commands.
+
 | Family | Training | Validation | Test | Separate family holdout |
 |---|---:|---:|---:|---:|
 | Double well, varying barrier | 15 | 5 | 5 | 0 |
@@ -59,7 +61,7 @@ trajectory = environment.gen_traj(
 )
 ```
 
-`load_split` accepts `train`, `validation`, or `test`. Loading the family holdout requires the separate `load_holdout()` function. The existing DQN `run_episode(..., dynamics=environment)` interface consumes these environments. The training loop now accepts training and validation landscape lists. The MPS launcher below is prepared; a full mixed-landscape run has not been executed in this development session.
+`load_split` accepts `train`, `validation`, or `test`. Loading the family holdout requires the separate `load_holdout()` function. The DQN `run_episode(..., dynamics=environment)` interface consumes these environments. The training loop accepts training and validation landscape lists. Three full mixed-landscape runs and their separate holdout evaluations have now completed.
 
 ## Mixed-landscape training on MPS
 
@@ -137,7 +139,7 @@ A failed instance retains partial data and an error log. The benchmark fails exp
 
 Open `../env_6/sampling baselines.ipynb` after completion. It loads the most recent complete full-family benchmark and writes figures to `env_6/figs/<benchmark-name>/`, including the reference landscape/trajectory, visitation heatmaps, coverage curves, and boxplots. Each boxplot dot is a **landscape's mean across seeds**, not an independent trajectory sample pooled across landscapes.
 
-For the eventual frozen DQN comparison, use exactly these instance IDs, campaign seeds, budgets, and archive rules. Account for repeated campaigns within landscapes and multiple training seeds in uncertainty estimates. Store these heuristic results now; do not use their rankings to tune the model. The holdout is only an unbiased final evaluation while it remains excluded from development decisions.
+The completed frozen DQN comparison uses these exact instance IDs, campaign seeds, budgets, and archive rules. Its analysis accounts for repeated campaigns within landscapes and the three models sharing the same evaluation data. The primary tests use 20 paired landscape means per set, with Holm correction across ten comparisons, and crossed model/landscape bootstrap sensitivity checks. Do not use these observed rankings to tune the model and still describe the same holdout as untouched; future outcome-informed development needs a new final evaluation set.
 
 After freezing the model, run `./dyn-rl/bin/python -m model.evaluate_holdout` from the repository root in your Mac's Terminal. It uses MPS for inference and CPU for simulation, evaluating all 20 env_6 instances × 20 seeds at the same budget as the saved heuristics. By default it loads the validation-selected checkpoint from the latest **completed** mixed-landscape run and verifies its selection checksum; `--checkpoint PATH` explicitly chooses another frozen checkpoint. It performs no training or checkpoint selection. Outputs go to a new `runs/env_6_holdout/mps_*` directory, reusing the `test.csv`, `test_q.csv`, `test_instances.csv`, `test_summary.json`, and `test_timing.json` formats, with a checkpoint copy, manifest, and completion marker. Run it only once model choices are finalized; subsequent tuning would make these holdout results exploratory.
 

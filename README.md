@@ -2,541 +2,400 @@
 
 **Learning where to restart a simulation under a fixed exploration budget.**
 
-**New landscape dataset:** [Frozen 60/20/20 splits and env_6 family holdout](src/environments/landscapes_2d/datasets/README.md) define 100 familiar-family instances plus 20 separate curved-channel holdouts, with a reproducible five-method heuristic benchmark. Run `python -m model.mixed_landscapes` on MPS to continue pretrained weights, select on validation, and evaluate the frozen selection on the test split. This launcher is prepared; full mixed-landscape training and DQN evaluation on env_6 have not been run here.
+mol-dynamiQ investigates whether a learned restart policy can discover more regions of a conformational energy landscape than conventional sampling rules. A Double Deep Q-Network (Double DQN) observes visited locations, visitation counts, and remaining budget, selects an archived configuration, and receives reward for newly discovered grid cells. It does not alter the forces or jump directly into unvisited regions.
 
-mol-dynamiQ is a research prototype investigating reinforcement learning for adaptive restart selection. A Deep Q-Network (DQN) observes an archive of previously visited locations, chooses an existing configuration from which to restart, and receives reward for discovering new regions during the subsequent simulation segment.
+**Current finding — replicated 2D evaluation:** across three trained models, the learned policy has higher mean final coverage than all five conventional baselines on both 20 unseen familiar-family landscapes and 20 landscapes from a separately held-out curved-channel family. All ten primary comparisons remain significant after Holm correction. Against spatial frontier, the strongest baseline on both sets, the average gains are **2.13 cells on the ordinary test set** and **1.27 cells on the family holdout**, at the same 100,000-step simulation budget.
 
-**Status:** the repository implements a two-dimensional toy environment, four conventional sampling methods, and a basic DQN training loop. Saved baseline experiments are available. Held-out DQN performance, generalization across landscapes, and molecular dynamics applications have **not** been established. This README describes both the current implementation and the experimental requirements for the intended research artifact; planned work is labeled explicitly.
+These results support learned adaptive exploration in the tested 2D toy distributions. **3D transfer and real molecular dynamics performance remain untested.** The next stage is a controlled 3D extension, with appropriate changes to the observation and action spaces.
 
-## Abstract
+[Detailed results and analysis](docs/results/2d_replication/REPORT.md) · [Comparison data](docs/results/2d_replication/comparisons.csv) · [Frozen dataset protocol](src/environments/landscapes_2d/datasets/README.md) · [Original env_1 baseline notebook](src/environments/landscapes_2d/env_1/sampling%20baselines.ipynb)
 
-Adaptive sampling allocates simulation effort by repeatedly selecting restart configurations from previously observed trajectories. Visitation-based strategies favor underexplored regions, but historical frequency alone need not identify configurations with the greatest future exploration value. mol-dynamiQ tests whether a learned value function can use spatial observations, visitation history, and remaining simulation budget to improve coverage relative to conventional restart rules. The initial setting is a bounded, stochastic double-well landscape with a discrete spatial archive and an identical integration-step budget for every method. The primary outcome is final grid coverage, supplemented by coverage progression and separate accounting of training, policy inference, and simulation costs. Existing experiments compare continuous simulation, uniform random restart, strict least-visited restart, and inverse-count restart. The central learned-policy hypothesis remains untested. The intended outcome is a reproducible software artifact that remains useful whether the learned policy succeeds or conventional heuristics remain competitive.
+## Main results: replicated landscape generalization
 
-## 1. Research question and goals
+Three independently trained model replicates, with training seeds **42, 20042, and 40042**, were evaluated separately. Each model began from its corresponding pretrained env_1 checkpoint, continued training on the same 60 training landscapes, and selected a checkpoint using validation only. Results below average their separate evaluations; this is **not an ensemble policy** and no winning training seed was selected from test performance.
 
-> Can a learned restart policy discover more distinct regions than conventional sampling strategies at the same simulation budget, and does that advantage persist on unseen landscapes after accounting for computational cost?
+Every method receives 100,000 simulation steps per campaign. Each evaluation set contains 20 landscapes with 20 matched campaign seeds per landscape. Thus each model contributes 400 campaigns per set; each baseline also contributes 400. Landscape means are weighted equally.
 
-### Primary hypothesis
+| Method | Familiar-family test: mean cells | Curved-channel holdout: mean cells |
+|---|---:|---:|
+| Continuous simulation | 18.75 | 19.20 |
+| Uniform random restart | 24.67 | 24.71 |
+| Strict least visited | 25.97 | 25.24 |
+| Inverse count | 26.57 | 25.43 |
+| Spatial frontier | 27.09 | 25.78 |
+| **Double DQN, average across three models** | **29.22** | **27.05** |
 
-A policy trained to estimate the expected future exploration value of restart locations may outperform rules based only on historical visitation frequency. For example, a rarely visited cell could lie in a confined region, while a more frequently visited cell could provide access to several unexplored regions. Learning to distinguish these situations is the proposed benefit, not an assumed result.
+All values are unique cells out of 64. DQN coverage is approximately **45.65%** and **42.27%** of the full grid, respectively. Grid coverage is the specified exploration metric; it is not a measure of equilibrium sampling or physically relevant conformations recovered.
 
-### Research objectives
+### Effect sizes and uncertainty
 
-1. **Learn useful restart decisions.** Train a DQN to maximize newly discovered grid cells over a finite simulation campaign.
-2. **Establish competitive comparisons.** Compare against continuous simulation, random restart, strict least-visited sampling, inverse-count sampling, and a spatial frontier heuristic.
-3. **Measure generalization.** Separate performance on new stochastic trajectories from performance on unseen landscape instances and unseen landscape families.
-4. **Account for cost.** Report equal-budget coverage alongside training cost, inference overhead, and end-to-end runtime.
-5. **Explain behavior and failure.** Examine which archive features help, when simple heuristics suffice, and how results depend on discretization and landscape difficulty.
-6. **Release a reproducible artifact.** Provide an installable package, trained checkpoint, benchmark environments, conventional baselines, visualization utilities, and documented evaluation results.
+The primary analysis first averages the 20 campaigns and three models within each landscape, then applies a two-sided paired t-test to the **20 landscape-level differences**. It conditions on these three trained checkpoints. The three models share evaluation landscapes and seeds, so their results do not create 60 independent landscapes or 1,200 independent statistical units.
 
-The scientific contribution sought is evidence about **when learned restart selection is useful**. Implementing DQN alone does not establish algorithmic novelty. A reproducible negative result is a valid outcome.
+| Evaluation set | DQN gain over frontier | Pointwise 95% t interval | Holm-adjusted p | Landscape wins / ties / losses |
+|---|---:|---:|---:|---:|
+| Familiar-family test | +2.13 cells | [1.36, 2.90] | 0.0000297 | 17 / 0 / 3 |
+| Curved-channel holdout | +1.27 cells | [0.76, 1.79] | 0.0000562 | 16 / 2 / 2 |
 
-## 2. Current implementation and planned deliverables
+Holm correction covers **all ten planned contrasts in this analysis**: five baselines on each of two evaluation sets. All ten favor DQN and pass the corrected threshold of 0.05. The reported intervals above are pointwise, not multiplicity-adjusted intervals; simultaneous intervals are also available in the comparison CSV.
 
-| Component | Current status |
-|---|---|
-| Double-well landscape and analytic gradient | Implemented |
-| Overdamped stochastic dynamics with reflecting boundaries | Implemented |
-| Grid archive, visit counts, representative positions | Implemented |
-| Continuous, random, least-visited, and inverse-count baselines | Implemented in the benchmark notebook |
-| Trajectory plots, visitation heatmaps, boxplots with individual runs | Implemented |
-| Repeated baseline campaigns and paired permutation analysis | Saved exploratory results for 100 runs per method |
-| DQN, replay memory, target network, masked actions, weight updates | Implemented |
-| Installable source package | Packaging defined in `pyproject.toml` |
-| Checkpoint saving and per-episode CSV metrics | Implemented; generated locally by training |
-| Validated trained policy and held-out DQN benchmark | Planned; not currently supplied |
-| Spatial frontier baseline | Planned |
-| Multiple landscape families and frozen train/validation/test splits | Planned |
-| Per-run timing, source hashes, uniform results, Q diagnostics | Implemented for the local comparison suite; comprehensive failure accounting remains planned |
-| Real molecular dynamics evaluation | Future validation stage |
+![DQN gains over all five baselines, with crossed-bootstrap intervals](docs/results/2d_replication/gain_intervals.png)
 
-## 3. Toy simulation environment
+Sensitivity checks support the same direction:
 
-### 3.1 Energy landscape
+- Exact landscape-level sign-flip tests remain significant after their own correction across ten comparisons.
+- A 50,000-draw crossed bootstrap resamples model IDs jointly across landscapes and resamples landscapes within each fixed family, retaining paired baselines. Frontier gain intervals are **[1.34, 2.91]** cells on test and **[0.79, 1.78]** on holdout. All ten pointwise and Bonferroni-adjusted bootstrap intervals exclude zero.
+- Each of the three models separately exceeds each baseline in the landscape-level analysis; all 30 individual-model comparisons pass Holm correction across those 30 tests.
+- Removing any single landscape leaves every average gain positive. No outliers were removed.
 
-The current environment uses the dimensionless potential
+This is a retrospective analysis after inspection of earlier aggregate outcomes, not a preregistered confirmatory study. Three model seeds provide limited information about training variability. Campaign averages are fixed within the bootstrap; the landscape-generation spacing constraints also make IID population assumptions approximate. The holdout random-restart contrast is right-skewed, and permutation validity still depends on its null assumptions. See the [report](docs/results/2d_replication/REPORT.md) for diagnostics, assumptions, and all comparisons.
 
-$$
-U(x,y)=(x^2-1)^2+\frac{1}{2}y^2,
-\qquad
-\nabla U(x,y)=\begin{bmatrix}4x(x^2-1)\\y\end{bmatrix}.
-$$
+### Replicate and checkpoint results
 
-There are two minima at $(-1,0)$ and $(1,0)$, each with energy zero, and a saddle at $(0,0)$ with energy one. These features make the landscape useful for inspecting confinement, noise-driven exploration, and movement between wells. It is an analytic test system, not a protein force field.
+| Training seed | Validation-selected episode | Test mean cells | Family-holdout mean cells |
+|---|---:|---:|---:|
+| 42 | 1,260 | 28.5650 | 26.9775 |
+| 20,042 | 660 | 29.6450 | 27.1100 |
+| 40,042 | 1,260 | 29.4475 | 27.0725 |
 
-### 3.2 Dynamics and boundaries
+Episode numbers include 60 replay warm-up campaigns. Episode 660 therefore represents 600 learning campaigns. The full training schedule still ran for every replicate. The seed-20042 checkpoint was selected earlier because it had the highest validation score; the final checkpoint was not automatically preferred.
 
-Each integration step uses an Euler–Maruyama discretization of overdamped Langevin dynamics:
+Across the three model-level means, the sample SD is **0.575 cells on test** and **0.068 cells on holdout**. These describe variation among three trained models; they are not confidence intervals or the variation across individual trajectories.
 
-$$
-\mathbf{x}_{t+1}=\mathcal{R}\left[
-\mathbf{x}_t-\mu\nabla U(\mathbf{x}_t)\Delta t
-+\sqrt{2\mu T\Delta t}\,\boldsymbol{\xi}_t
-\right],
-\qquad \boldsymbol{\xi}_t\sim\mathcal{N}(\mathbf{0},I_2).
-$$
+[Checkpoint identities and hashes](docs/results/2d_replication/checkpoints.json), [replicate scores](docs/results/2d_replication/replicate_summary.csv), [per-model comparisons](docs/results/2d_replication/per_model.csv), and [landscape-level gains](docs/results/2d_replication/landscape_gains.csv) are saved with the report.
 
-Here $\mu$ is mobility, $T$ is dimensionless noise temperature, and $\mathcal{R}$ reflects each coordinate into the bounded domain. Reflection folds overshoots back into the interval, including overshoots spanning multiple boundaries. The resulting process depends on this boundary convention and on the finite timestep.
+## Research question and scope
 
-| Setting | Current value |
-|---|---:|
-| Domain | $[-2,2]^2$ |
-| Initial position | $(0,0)$ |
-| Mobility $\mu$ | 1.0 |
-| Timestep $\Delta t$ | 0.0005 |
-| Temperature $T$ | 0.2 |
-| Grid | $8\times8$ cells |
-| Cell width | 0.5 |
-| Simulation budget $B$ per campaign | 100,000 integration steps |
-| Segment length $L$ | 10,000 integration steps |
-| Initial segment | 10,000 steps, charged to the budget |
-| Adaptive decisions | Nine restarts after the initial segment |
+> Can learned estimates of future exploration value improve restart selection over historical visitation counts and local spatial geometry at an equivalent simulation budget?
 
-The simulator uses the analytic gradient to generate dynamics. The policy receives **neither the full energy landscape nor its gradient, basin labels, or information about unvisited configurations**. Full landscape contours are used only for visualization.
+The primary hypothesis is that counts alone may miss useful restart locations: a frequently visited configuration may connect to undiscovered regions, while a rarely visited configuration may be confined. DQN learns an expected future return from observations; whether this helps is an empirical question.
 
-### 3.3 Archive and coverage
+The primary endpoint is final coverage. Coverage progression is recorded throughout each campaign. Training cost, policy-selection overhead, simulation time, and end-to-end time are separate outcomes. Equal simulation budgets do not imply equal total computational costs.
 
-Each cell $c$ stores a visitation count $N(c)$ and the first position observed in that cell, $\mathbf{p}(c)$. Grid rows correspond to $y$ and columns to $x$. A point on the upper domain boundary is assigned to the last cell.
+The intended release is a lightweight, installable Python package with a trained policy, reproducible benchmark environments, conventional baselines, visualization tools, and documented positive and negative findings. The current repository is a research prototype: local trained checkpoints exist, but a portable checkpoint release and complete reproducibility bundle are still pending. The benchmark should remain useful when a heuristic wins.
 
-The occupied set, coverage count, and normalized coverage are
+## Experimental design and landscape distributions
 
-$$
-\mathcal{A}=\{c:N(c)>0\},\qquad C=|\mathcal{A}|,\qquad \mathrm{coverage}=C/64.
-$$
+The frozen dataset contains **100 parameterized instances from four familiar families**, split 60/20/20, plus **20 instances from one additional held-out family**. These are energy functions and parameters, not precomputed trajectories; the simulator generates trajectories when a campaign runs.
 
-Coverage measures exploration under this particular spatial discretization. It does not measure the fraction of physically relevant conformations discovered, and visiting high-energy cells can increase it. The bounded grid contains cells that may be very unlikely to visit at the chosen temperature.
+| Landscape family | Training | Validation | Ordinary test | Separate family holdout |
+|---|---:|---:|---:|---:|
+| Double well with varying barrier | 15 | 5 | 5 | 0 |
+| Asymmetric double well | 15 | 5 | 5 | 0 |
+| Four well | 15 | 5 | 5 | 0 |
+| Unequal-barrier four well | 15 | 5 | 5 | 0 |
+| Curved channel, env_6 | 0 | 0 | 0 | 20 |
+| **Total** | **60** | **20** | **20** | **20** |
 
-**Accounting convention:** the initial trajectory contributes 10,001 recorded positions. Each subsequent segment contributes its 10,000 new positions; its starting point is already archived and is excluded from recounting. Consequently, a completed campaign contains 100,000 integration steps and 100,001 counted positions, whether it uses restarts or continuous simulation.
-
-**Representative-position limitation:** retaining one first-seen position per cell reduces storage and gives all restart policies the same candidates, but discards within-cell diversity. Two configurations in the same cell can have different future exploration value. The representation also depends on discovery order. Grid resolution and representative-selection rules therefore require sensitivity analysis.
-
-## 4. Adaptive restart formulation
-
-One RL action selects a restart cell and launches an entire 10,000-step segment. It does not select an individual integration-step displacement or modify the simulator's forces.
-
-```mermaid
-flowchart TD
-    A["Initialize at origin"] --> B["Simulate initial 10,000 steps"]
-    B --> C["Archive counts and representative positions"]
-    C --> D["Build observation and occupied-cell mask"]
-    D --> E["Policy selects an occupied cell"]
-    E --> F["Restart from its stored position"]
-    F --> G["Simulate another 10,000 steps"]
-    G --> H["Update archive, coverage, and remaining budget"]
-    H --> I{"Budget exhausted?"}
-    I -- No --> D
-    I -- Yes --> J["Report final coverage and coverage progression"]
-```
-
-Every restart begins at a previously observed configuration. Unvisited cells are exploration targets, not valid restart actions. Restart jumps are artificial discontinuities: segments remain separate trajectories, and any future basin-transition metric must count only transitions occurring within continuous simulated dynamics.
-
-### 4.1 Observation
-
-The network receives a float32 tensor with shape `[batch_size, 257]`. For one decision, the shape is `[1, 257]`.
-
-| Feature block, in concatenation order | Size | Current encoding |
-|---|---:|---|
-| Visit counts | 64 | $\log(1+N(c))/\log(100001+1)$ |
-| Occupancy mask | 64 | 1 if visited, otherwise 0 |
-| Representative coordinates | 128 | Flattened $(x,y)$ positions divided by 2 |
-| Remaining budget | 1 | $(B-\mathrm{steps\ used})/B$ |
-
-The occupancy mask distinguishes missing representatives from a legitimate coordinate such as the origin. Remaining budget lets the policy distinguish decisions early in the campaign from decisions near termination. Counts summarize visitation history; they do not retain the full trajectory history.
-
-This observation is a compressed history representation. Its sufficiency across diverse, unknown landscapes has not been established. The current coordinate and count normalization constants are specific to the bounded, 100,000-step experiment.
-
-### 4.2 Actions and masking
-
-The DQN produces 64 Q-values, one for each grid cell. An action index maps to a cell through `row, column = divmod(action, GRID_SIZE)`. The simulator restarts from the archived position in that cell.
-
-For greedy selection, Q-values of unvisited cells are replaced with negative infinity before taking the maximum. During epsilon-greedy exploration, random actions are sampled uniformly from occupied cells only. The same validity rule is applied to next-state actions in the learning target.
-
-Masking constrains the available actions; it does not assign an exploration reward to occupied or unoccupied cells.
-
-### 4.3 Reward and objective
-
-The reward for restart decision $k$ is the number of cells newly discovered by its segment:
-
-$$
-r_k=C_{k+1}-C_k.
-$$
-
-With an undiscounted finite horizon, $\gamma=1$, the cumulative reward telescopes:
-
-$$
-\sum_{k=0}^{K-1}r_k=C_K-C_0,\qquad K=9,
-$$
-
-where $C_0$ is coverage after the common initial segment and $C_K$ is final coverage. Maximizing expected return therefore maximizes expected final coverage for a given initial-segment distribution. The policy receives no reward credit for the initial segment, which precedes its first decision.
-
-A constant penalty per integration step would add the same total penalty to every successfully completed fixed-budget campaign. It is omitted. This argument does not automatically apply to failed or variable-budget episodes; their treatment must be specified separately.
-
-## 5. DQN learning procedure
-
-The network is a multilayer perceptron:
-
-```text
-257 observation features → Linear(128) → ReLU → Linear(128) → ReLU → Linear(64)
-```
-
-Outputs are predicted returns, not probabilities. The final layer has no softmax. Replay memory stores `(state, action, reward, next_state, done)` tuples.
-
-Both hidden layers default to width 128. Use `--hidden-size 256` to test wider layers while keeping the input and action dimensions unchanged. The chosen width is saved in the configuration, checkpoint, and validation summary.
-
-The current implementation uses Double DQN. The online network selects the best valid next action, $a^*=\arg\max_{a'\in\mathcal{A}(o_{k+1})}Q_\theta(o_{k+1},a')$, and the target network evaluates it:
-
-$$
-y_k=\begin{cases}
-r_k,&\text{if terminal},\\
-r_k+\gamma Q_{\bar\theta}(o_{k+1},a^*),&\text{otherwise}.
-\end{cases}
-$$
-
-The online network $Q_\theta$ is optimized using Smooth L1 loss between $Q_\theta(o_k,a_k)$ and $y_k$. Only the prediction for the action actually taken is gathered for each transition. Targets are calculated without gradients using the frozen target network $Q_{\bar\theta}$. Terminal transitions have zero future value and are not bootstrapped.
+Parameters vary barrier height, transverse stiffness, spacing, rotation, translation, and family-specific tilt, coupling, or curvature. The [dataset documentation](src/environments/landscapes_2d/datasets/README.md) gives equations, ranges, generation seeds, parameter-spacing constraints, and SHA-256 manifests. Parameters and splits were frozen before these evaluations. The original fixed env_1–env_5 examples and their exploratory results are separate from the sampled dataset.
 
 ```mermaid
 flowchart LR
-    A["Campaign with epsilon-greedy policy"] --> B["Replay memory: observed transitions"]
-    B --> C["Sample minibatch"]
-    C --> D["Online network: Q for chosen action"]
-    C --> E["Target network evaluates the online network's best valid next action"]
-    E --> F["Reward plus future value; terminal target is reward"]
-    D --> G["Smooth L1 loss"]
-    F --> G
-    G --> H["Backpropagate, clip gradients, Adam update"]
-    H --> A
-    H -. "Periodic weight copy" .-> E
+    P["Three separately pretrained env_1 models"] --> T["60 training landscapes: weight updates"]
+    T --> V["20 validation landscapes: checkpoint selection"]
+    V --> F["Freeze one checkpoint per training seed"]
+    F --> E["20 unseen familiar-family test landscapes"]
+    F --> H["20 curved-channel family holdouts"]
+    E --> C["Paired comparison with five baselines"]
+    H --> C
 ```
 
-### Current training demonstration
+Validation is used for checkpoint selection. Ordinary test instances assess transfer within the familiar parameter distributions; env_6 assesses transfer to a new functional form, a curved deformation of a double well. It is not unrelated physical chemistry. Neither evaluation establishes universal landscape generalization. Now that the test results have been examined, further tuning informed by them would require a fresh final evaluation set.
 
-| Hyperparameter or behavior | Current implementation |
-|---|---|
-| Training episodes | 100 |
-| Simulation steps per episode | 100,000 |
-| Total training simulation steps | 10,000,000, excluding validation |
-| Transitions per episode | Nine |
-| Replay capacity | 10,000 transitions |
-| Minibatch size | 32 |
-| Optimizer | Adam, default learning rate 0.0003; configurable |
-| Discount factor | 1.0 by default; configurable with `--gamma` |
-| Loss | Smooth L1 |
-| Gradient norm limit | 10 |
-| Exploration | Linear decay from 1.0 to 0.1 by episode ten by default; endpoints and duration configurable |
-| Update schedule | Configurable minibatches per episode (default one), once replay contains at least 32 transitions |
-| Target synchronization | Hard copy every five optimizer updates by default; configurable |
-| Episode seed | `42 + 10 * episode_index` |
-| Device selection | CUDA, otherwise MPS, otherwise CPU |
+## Dynamics, archive, and information available to policies
 
-The default run collects 900 transitions and performs 97 optimizer updates. It also runs 100 greedy validation campaigns before training and another 100 afterward, using the same validation base seeds 2000, 2010, ..., 2990. Training plus validation consumes 30 million integration steps. These runs do not establish convergence or cross-landscape generalization. Training seeds overlap the earlier exploratory baseline seeds, which must not be presented as held-out test seeds.
+### Toy dynamics
 
-## 6. Conventional sampling baselines
-
-All implemented methods use the same dynamics, initial position, grid, and 100,000-step simulation budget. Restart methods share the same archive semantics and segment length.
-
-| Method | Selection rule | Purpose |
-|---|---|---|
-| Continuous simulation | Run one uninterrupted 100,000-step trajectory | Measure exploration without restart intervention |
-| Random restart | Uniformly sample an occupied cell | Isolate the benefit of restarting without a count preference |
-| Strict least-visited | Select a cell with the smallest positive count; break ties randomly | Favor the least sampled available region |
-| Inverse-count restart | Sample occupied cells with probability proportional to $1/N(c)$ | Favor low counts while retaining stochastic diversity |
-| Spatial frontier, planned | Favor occupied cells adjacent to unvisited cells | Test whether local geometry explains a learned-policy advantage |
-
-For inverse-count restart,
+The original env_1 potential is dimensionless:
 
 $$
-P(c)=\frac{N(c)^{-1}}{\sum_{j\in\mathcal{A}}N(j)^{-1}},\qquad c\in\mathcal{A}.
+U(x,y)=(x^2-1)^2+\tfrac12 y^2,
+\qquad \nabla U(x,y)=\begin{bmatrix}4x(x^2-1)\\y\end{bmatrix}.
 $$
 
-The method samples from this distribution; it does not always choose its maximum. Uniform sampling over occupied cells also differs from uniform sampling over recorded frames, which would favor highly visited cells.
+Its minima are at $(-1,0)$ and $(1,0)$ and its saddle is at $(0,0)$. Other landscapes supply different energy and gradient functions to the same integration mechanism. Each step applies reflected overdamped Langevin dynamics using Euler–Maruyama:
 
-The frontier baseline's adjacency, scoring, and tie-breaking conventions must be frozen before final comparisons. It must use the observed occupancy map rather than hidden landscape information.
+$$
+\mathbf{x}_{t+1}=\mathcal R\!\left[\mathbf{x}_t-\mu\nabla U(\mathbf{x}_t)\Delta t
++\sqrt{2\mu T\Delta t}\,\boldsymbol\xi_t\right],
+\qquad \boldsymbol\xi_t\sim\mathcal N(0,I_2).
+$$
 
-## 7. Exploratory baseline results
+$\mathcal R$ folds overshoots back into the bounded domain. Mobility controls drift and noise scaling; temperature controls noise strength. The finite timestep and boundary convention are part of the experimental definition.
 
-The following values are transcribed from the saved outputs of [the baseline notebook](src/environments/landscapes_2d/env_1/sampling%20baselines.ipynb). They describe **100 campaigns per method on one fixed double-well landscape**. Each campaign uses 100,000 integration steps. The reported spread is sample standard deviation across runs, not a confidence interval.
-
-| Method | Final unique cells, mean ± SD, out of 64 |
+| Setting | Value |
 |---|---:|
-| Continuous simulation | 21.4 ± 5.0 |
-| Random restart | 26.6 ± 5.2 |
-| Strict least-visited | 28.7 ± 4.3 |
-| Inverse-count restart | 28.6 ± 4.1 |
-| DQN | Not yet evaluated |
-| Spatial frontier | Not yet implemented |
+| Domain and initial position | $[-2,2]^2$; $(0,0)$ |
+| Grid | $8\times8$, 64 cells; width 0.5 |
+| Mobility / timestep / temperature | 1.0 / 0.0005 / 0.2 |
+| Integration steps per campaign | 100,000 |
+| Segment length | 10,000 |
+| Initial segment | 10,000 steps, charged to the budget |
+| Restart decisions | Nine |
+| Coverage checkpoints | Every 10,000 steps |
 
-![Final unique cells visited after 100,000 integration steps for four methods, with one dot per campaign.](src/environments/landscapes_2d/env_1/fig/langevin_final_coverage_boxplot.png)
+The simulator uses the gradient. **The learned policy and heuristics never receive hidden landscape energies, gradients, basin labels, or unvisited configurations.** Contour plots display the energy for human inspection only.
 
-*Each dot represents one complete campaign. Boxes show the interquartile range and median; whiskers use the standard 1.5-IQR convention. Individual dots retain observations beyond the whiskers.*
+### Archive and coverage
 
-### Statistical analysis recorded in the notebook
+Each cell stores its cumulative count $N(c)$ and **first observed position** $\mathbf p(c)$. Rows correspond to $y$, columns to $x$. A cell is occupied exactly when its count is positive; its archived position becomes an eligible restart configuration.
 
-Runs are aligned by seed before comparison. The notebook performs an omnibus permutation test by shuffling method labels within seed blocks, followed by two-sided paired sign-flip tests for all six method pairs. Holm correction controls the family of six pairwise comparisons under the tests' assumptions. With 100 runs, the implementation uses 99,999 Monte Carlo permutations and a plus-one correction.
+$$
+\mathcal A=\{c:N(c)>0\},\qquad C=|\mathcal A|,\qquad \mathrm{coverage}=C/64.
+$$
 
-| Pairwise comparison | Mean difference in cells | Holm-adjusted p-value |
+One representative per cell reduces memory and gives all restart policies the same candidate representation, but discards within-cell diversity and makes results depend on discovery order. Coverage also depends on grid resolution, domain boundaries, and rare high-energy visits. Representative-selection and grid-resolution sensitivity remain unfinished research tasks.
+
+The initial segment contributes 10,001 positions. Later segments contribute 10,000 new positions each, excluding their already archived starting points. A complete campaign therefore has **100,000 simulated steps and 100,001 counted positions**, for both continuous and restart methods.
+
+Segments remain separate trajectories. A restart jump is artificial and must not count as a physical basin transition. Basin-transition, thermodynamic, and kinetic endpoints are not established by the reported coverage analysis.
+
+## Five conventional baselines
+
+All methods share the same dynamics, initial position, grid, integration budget, and archive conventions. The restart policies receive the same counts, occupancy, and representative positions that are available to DQN.
+
+| Method | Restart rule |
+|---|---|
+| Continuous | One uninterrupted 100,000-step trajectory; no restart |
+| Random restart | Uniform sample over occupied cells |
+| Strict least visited | Minimum positive visit count, with uniform tie breaking |
+| Inverse count | Sample occupied cells with probability proportional to $1/N(c)$ |
+| Spatial frontier | Maximum number of unvisited, in-domain cardinal neighbors, with uniform tie breaking |
+
+For inverse count, $P(c)=N(c)^{-1}/\sum_{j\in\mathcal A}N(j)^{-1}$. This samples a probability distribution; it does not always choose its maximum. Uniform sampling over occupied cells also differs from uniform sampling over recorded trajectory frames.
+
+**Frontier convention:** use four cardinal neighbors, exclude diagonals and out-of-domain space, and score only occupied cells. When every eligible cell has score zero, all occupied cells tie. The selected restart position is always archived; an unvisited neighbor contributes to the score but is never directly chosen as a restart. This is a geometric baseline that does not require energy information.
+
+The common implementation is [heuristics.py](src/environments/landscapes_2d/heuristics.py). The [env_1 notebook](src/environments/landscapes_2d/env_1/sampling%20baselines.ipynb) now includes the same frontier helper alongside its original four methods, a five-method boxplot with every campaign shown, and ten Holm-adjusted pairwise comparisons. The new full 100-campaign frontier block and five-method outputs must be run before interpreting that updated notebook; the mixed-landscape results above come from already completed five-method benchmarks.
+
+## Learning formulation
+
+An action chooses a restart cell and launches a complete simulation segment. It does not choose particle displacements at every integration step.
+
+```mermaid
+flowchart TD
+    A["Simulate initial segment"] --> B["Counts, occupied cells, representative positions"]
+    B --> C["Build observation; mask unvisited actions"]
+    C --> D["Select occupied cell; restart at archived position"]
+    D --> E["Simulate 10,000 steps"]
+    E --> F["Update archive; reward = newly discovered cells"]
+    F --> G{"Budget remaining?"}
+    G -- Yes --> B
+    G -- No --> H["Final coverage and campaign record"]
+```
+
+### Observation and action spaces
+
+| Observation block | Features | Encoding |
+|---|---:|---|
+| Counts | 64 | `log1p(counts) / log1p(100001)` |
+| Occupied-cell mask | 64 | 0 or 1 |
+| Representative coordinates | 128 | Flattened $(x,y)$ positions divided by 2 |
+| Remaining budget | 1 | Remaining steps / 100,000 |
+| **Total** | **257** | Float32 tensor, shape `[batch, 257]` |
+
+The network is `257 → 128 → ReLU → 128 → ReLU → 64`. Its outputs are predicted returns, not probabilities. The occupancy mask distinguishes an absent representative from a legitimate zero coordinate. The remaining-budget feature distinguishes early from late decisions.
+
+Each of 64 outputs corresponds to a cell, using `row, col = divmod(action, GRID_SIZE)`. Invalid actions are masked before greedy selection. Epsilon exploration samples uniformly among valid occupied cells. Learning targets apply the same next-state validity mask. This observation summarizes history but is not proven to be a sufficient Markov state for every unknown landscape.
+
+### Reward and Double DQN targets
+
+For each restart segment, reward is the coverage increase:
+
+$$
+r_k=C_{k+1}-C_k,\qquad \sum_{k=0}^{8}r_k=C_{\mathrm{final}}-C_{\mathrm{initial\ segment}}.
+$$
+
+With $\gamma=1$, maximizing expected return aligns with maximizing final coverage for the common initial-segment distribution. The initial segment precedes the first action and is charged to the simulation budget. Constant penalties per simulation step add the same total to every completed fixed-budget campaign, so they are omitted.
+
+Replay stores `(state, action, reward, next_state, done)`. Double DQN uses the online network to select the best valid next action and the target network to evaluate it:
+
+$$
+a^*=\arg\max_{a'\in\mathcal A(s')}Q_\theta(s',a'),\qquad
+ y=\begin{cases}r,&\mathrm{done},\\r+\gamma Q_{\bar\theta}(s',a^*),&\mathrm{otherwise}.\end{cases}
+$$
+
+Smooth L1 loss compares this target with the online prediction for the action taken. Targets have no gradients; terminal transitions have no bootstrapped future reward. Adam updates the online network, gradients are clipped, and the target network periodically receives a weight copy.
+
+### Training protocol used for the main results
+
+| Setting | Mixed-landscape experiment |
+|---|---|
+| Initialization | Corresponding seed's pretrained env_1 weights; fresh optimizer and replay |
+| Replay warm-up | 60 random-policy campaigns, one per training landscape |
+| Learning | 1,200 campaigns, 20 visits per training landscape |
+| Landscape ordering | Shuffle all 60 once per cycle; fresh per-instance dynamics seeds |
+| Exploration | Epsilon 1.0 to 0.1 over 600 learning campaigns, then 0.1 |
+| Learning rate / discount | 0.0003 / 1.0 |
+| Replay capacity / minibatch | 10,000 transitions / 32 |
+| Replay sampling | 16 terminal and 16 nonterminal transitions per minibatch |
+| Optimizer updates | Four per learning campaign; 4,800 in the full schedule |
+| Target-network copy | Every 50 optimizer updates |
+| Gradient norm limit | 10 |
+| Validation | 20 validation landscapes × 5 fixed campaign seeds; greedy policy |
+| Validation milestones | Initial weights and 300, 600, 900, 1,200 learning campaigns |
+| Selection | Highest mean validation coverage; earliest checkpoint on ties |
+| Test and family holdout | Selected checkpoint only; 20 landscapes × 20 seeds each; no updates |
+
+The original env_1 pretraining used 16 random warm-up campaigns and 1,000 learning campaigns. These pretrained models are starting points, not models chosen using the new test scores. Generic `model.training` defaults are a smaller development demonstration and differ from the fixed protocol above.
+
+### What the Q-value diagnostics established
+
+Early short runs showed little or negative before/after improvement and, in some configurations, growing prediction errors. More optimizer updates alone sometimes improved coverage while Q errors worsened. Coverage and value calibration therefore need separate monitoring; loss by itself is not an exploration-performance metric.
+
+The current implementation uses Double DQN, terminal-balanced replay, periodic target copies, and longer training. Diagnostics include terminal prediction MAE, predicted versus observed return, and violations of the remaining-unvisited-cell bound. For nonnegative novelty rewards and $\gamma\leq1$, the true remaining return cannot exceed the number of cells not yet visited. Staying below that loose bound does not prove accurate Q estimates or eliminate all overestimation.
+
+In the earlier 1,000-learning-campaign env_1 runs, the three models reached validation means of 30.42, 30.36, and 30.37 cells, with terminal MAE approximately 0.91, 0.75, and 0.69 and no recorded Q-bound violations. Those are development diagnostics on one landscape, not the evidence for cross-landscape generalization. The main results above evaluate the subsequently selected mixed-landscape models.
+
+## Computational costs and execution
+
+The simulation budget counts integration steps; it does not hide training cost. Per mixed-landscape replicate:
+
+| Stage | Campaigns | Integration steps |
 |---|---:|---:|
-| Random − continuous | +5.3 | 0.00006 |
-| Random − least-visited | −2.1 | 0.00039 |
-| Random − inverse-count | −2.0 | 0.00194 |
-| Continuous − least-visited | −7.4 | 0.00006 |
-| Continuous − inverse-count | −7.3 | 0.00006 |
-| Least-visited − inverse-count | +0.1 | 0.82357 |
+| Warm-up plus learning | 1,260 | 126 million |
+| Five validation evaluations | 500 | 50 million |
+| Ordinary test | 400 | 40 million |
+| Family holdout | 400 | 40 million |
+| **Total after original pretraining** | **2,560** | **256 million** |
 
-Differences are computed from the unrounded observations. The omnibus p-value is 0.00001, the minimum resolution of this Monte Carlo calculation. Permutation inference relies on exchangeability of method labels within seed blocks under the null; matching seed labels alone does not guarantee that assumption. These are exploratory analyses conducted during method development.
+Across three replicates this is 768 million steps, excluding original env_1 pretraining, development experiments, and heuristic benchmarks. Each five-method evaluation-set benchmark adds 2,000 campaigns, or 200 million steps. Deployment of a frozen policy incurs inference and simulation costs without repeating training; training remains part of the research and artifact-production cost.
 
-The results favor count-based restart methods in this setting. They do not establish that the two count-based methods are equivalent, that either is universally optimal, or that a DQN will outperform them. These runs vary stochastic seeds, not landscape structure, and therefore provide no evidence of cross-landscape generalization.
+The saved mixed-training loop totals are approximately **29.0–29.3 minutes per replicate**, including validation but excluding the separate test/holdout stages and original pretraining. Each 400-campaign DQN evaluation took about **385–390 seconds wall time**, with **216–219 seconds recorded simulation time** and **3.1–4.8 seconds recorded policy-selection time**. These are observations from the local runs, not a portable hardware benchmark or a claim of speedup. Policy-selection time includes observation construction, neural inference, and action masking; it is not isolated GPU kernel latency. Other wall time includes archive handling, diagnostics, output, and orchestration.
 
-## 8. Evaluation protocol for the research release
+[Recorded timings](docs/results/2d_replication/timings.csv) retain the components separately. MPS runs use the Mac GPU for neural-network operations and CPU NumPy dynamics. Mixed training is sequential; heuristic benchmarks parallelize landscape jobs across CPU workers. Worker contention and asynchronous device execution limit direct latency comparisons. No end-to-end acceleration over heuristics has been established.
 
-**This section specifies planned requirements, not completed experiments.**
+### Failure handling and provenance
 
-### 8.1 Splits and generalization
+Completed suites require a `COMPLETE` marker. Failed runs retain partial artifacts and stop explicitly; they are not silently replaced or excluded from a completed benchmark. The significance analysis checks expected row counts, matching landscape parameters and campaign seeds, simulation settings, and checkpoint hashes. A general failure-sensitive performance endpoint for campaigns that fail partway is still a release requirement.
 
-Define landscape distributions, initial-state distributions, seed lists, budgets, segment lengths, temperatures, and grid settings before final evaluation. Separate three questions:
+The original holdout heuristic simulator differs from later code by a `# type: ignore` comment only. Reconstructing the earlier bytes recovers its recorded hash, and the Python ASTs are identical. This verified nonfunctional difference is documented in the analysis provenance.
 
-| Evaluation level | What is held out? | Supported claim if successful |
-|---|---|---|
-| New stochastic realizations | Dynamics and selection seeds on known landscapes | Robustness to trajectory randomness |
-| New landscape instances | Landscape parameters within a specified family | Generalization within that distribution |
-| New landscape families | Qualitatively different geometries or barrier structures | Broader transfer under the tested conditions |
+## Installation and reproducibility
 
-Training landscapes generate replay data. Validation landscapes support hyperparameter and checkpoint selection. Test landscapes remain untouched until the protocol is frozen; test results must not feed back into tuning. Use multiple independently trained DQNs to quantify training variability in addition to evaluation-trajectory variability.
+The package declares Python ≥3.10; the current local workflow uses Python 3.12. From the repository root:
 
-### 8.2 Endpoints and fair comparisons
-
-- **Primary endpoint:** final grid coverage at the same integration-step budget, including the initial segment.
-- **Progression:** coverage at common simulation checkpoints, currently every 10,000 steps. A prespecified area under the coverage curve can summarize exploration speed as a secondary endpoint.
-- **Information parity:** all restart methods have access to the same observed archive and remaining budget. No method receives oracle basin identities, unseen energies, or unvisited restart coordinates.
-- **Archive parity:** share grid boundaries, representative-selection rules, and counting conventions.
-- **Policy evaluation:** freeze network weights and the evaluation exploration rule; do not silently train on test campaigns.
-- **Uncertainty:** report per-run values, effect sizes, and confidence intervals, preserving paired seed blocks where appropriate. Account for landscape-level and training-seed variability rather than treating trajectory frames as independent samples.
-- **Transitions:** if basin transitions are introduced, count only changes within simulated segments and specify basin definitions before analysis.
-
-The present baseline schedule uses base seed `42 + 10 * run_index` for run indices 0–99. Restart segments use that seed and the following nine integers; selection uses a separate RNG with seed `base_seed + 81`. Continuous simulation uses one uninterrupted RNG stream. Thus methods share the initial trajectory for a matched base seed, but continuous and restarted campaigns do not share an identical noise sequence after the initial segment.
-
-### 8.3 Computational cost
-
-Equal simulation-step budgets isolate sampling behavior in the toy environment. They do not imply equal wall-clock cost, especially when training is included. Report these quantities separately:
-
-| Cost | Required accounting |
-|---|---|
-| Training data generation | Total integration steps and runtime over all training campaigns |
-| Network optimization | Optimizer time, update count, hardware, and memory use |
-| Selection and inference | Observation construction, archive handling, heuristic selection or network inference |
-| Evaluation dynamics | Integration steps and simulator runtime per campaign |
-| End-to-end evaluation | Complete campaign runtime, including selection and bookkeeping |
-| Total research cost | Training, tuning, failed attempts, and evaluation; state any amortization assumptions |
-
-Disable plotting during timing and record software versions and hardware. Report accelerator synchronization conventions when timing GPU work. The local comparison suite records phase timings, including combined simulation/selection time and optimization with diagnostic overhead; inference-only timing and comprehensive cost reports remain planned. Modal or cluster execution is a deployment option, not an experimental result or a configured workflow in this repository.
-
-### 8.4 Failed episodes
-
-Currently, invalid positions and nonfinite dynamics can raise exceptions, and optimization rejects a nonfinite loss. There is no campaign-level recovery or persisted failure ledger; an exception stops the current execution.
-
-For final evaluation, the intended policy is to retain every attempted campaign in the record, log its seed and failure reason, charge the computation actually consumed, and report failure rates by method. Completed-run coverage alone must not silently exclude unsuccessful attempts. The aggregate treatment of incomplete campaigns must be frozen before testing, with a clearly labeled failure-sensitive analysis; incomplete campaigns cannot be described as having completed the full budget. Infrastructure retries must be logged separately from algorithmic failures. Implementing and verifying this handling remains a release requirement.
-
-### 8.5 Sensitivity studies and ablations
-
-| Study | Question |
-|---|---|
-| Grid resolution | Does an apparent improvement survive a different discretization? |
-| Barrier height, well arrangement, and bottlenecks | Does the policy learn useful exploration behavior beyond one geometry? |
-| Segment length and campaign budget | When is restarting useful, and how does the decision horizon matter? |
-| Temperature and integration timestep | Are findings robust to noise level and numerical resolution? |
-| Representative selection | How much does the first-position archive constrain performance? |
-| Count, coordinate, and budget feature ablations | Which observation components contribute to performance? |
-| Untrained DQN and conventional baselines | Is a gain attributable to learning rather than architecture or restart access? |
-
-Grid-resolution changes alter both the metric and the current network dimensions. Cross-resolution transfer is not automatic. Prespecify the number of runs and comparisons instead of adding seeds only until a desired significance threshold is reached.
-
-## 9. Installation and use
-
-
-Python 3.10 or newer is declared in the package metadata. From the repository root, create an environment and install the package and development requirements:
-
-```bash
+```sh
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 python -m pip install -r requirements.txt
 ```
 
-If using an existing environment, activate it instead of creating another. Core package dependencies are NumPy, Matplotlib, and PyTorch. The development requirements also include pytest, Gymnasium, and Modal; the current toy simulator does not require Gymnasium or remote execution. Versions are not locked yet, so a final benchmark release must capture a tested dependency environment.
+Core dependencies are NumPy, Matplotlib, and PyTorch. Development requirements include testing, Gymnasium, and optional Modal tooling; neither Gymnasium nor Modal is needed by the local toy integrator. A fully pinned benchmark environment and distributable trained-checkpoint bundle remain release work. Jupyter is optional:
 
-### Run the DQN training demonstration
-
-```bash
-python -m model.training
-```
-
-Run it as a module so imports resolve through the installed package. This executes the training and before/after validation campaigns described above and prints one summary per training episode: coverage, epsilon, replay size, update count, and loss (or `warming up`). Each invocation creates a unique `runs/dqn_seed42_<suffix>/` directory relative to the working directory, protecting previous runs from overwriting. Generated runs are ignored by Git.
-
-Change the tuning parameters without editing the loop:
-
-```bash
-# Reference configuration
-python -m model.training --learning-rate 0.0003 --decay-episodes 10 --updates-per-episode 1
-
-# Change only epsilon decay
-python -m model.training --learning-rate 0.0003 --decay-episodes 80 --updates-per-episode 1
-
-# Change only updates per episode
-python -m model.training --learning-rate 0.0003 --decay-episodes 10 --updates-per-episode 4
-```
-
-`--epsilon-start` and `--epsilon-end` default to 1.0 and 0.1. `--decay-episodes` specifies the episode at which epsilon reaches its final value, counting the first episode as one; it must be at least two. Additional updates resample replay batches without generating extra trajectories. Loss is averaged over that episode's updates. `--target-update-interval` counts optimizer updates, with a default of five. `--gamma 0` disables future-value bootstrapping for diagnosis and changes the objective to immediate segment reward; the default `--gamma 1` retains the final-coverage objective. Validation Q files retain undiscounted `realized_return` and add `discounted_return` for comparison with the chosen gamma. Use `python -m model.training --help` to list the flags. These arguments are also available as keyword parameters to `train()`.
-
-`--balanced-replay --warmup-episodes 16` samples 16 terminal and 16 nonterminal transitions per batch, without replacement within either group. Warm-up campaigns use entirely random restart selection and perform no optimizer updates; epsilon decay begins after warm-up. The total episode count includes warm-up. Use the same warm-up in the ordinary-replay control; for 100 learning campaigns after 16 warm-up campaigns, call `train(num_episodes=116, warmup_episodes=16, ...)`. Both runs record a warm-up replay hash so their initial experience can be compared. Balancing deliberately changes the weighting of terminal examples; it is an experimental option, not a validated default.
-
-- `config.json`: training episode count, base seed, learning rate, epsilon endpoints and decay duration, updates per episode, batch size, and target-copy interval. The same dictionary is stored as `training_config` in the checkpoint.
-- `validation.csv`: per-seed final coverage before and after training, plus after-minus-before differences; written after validation completes.
-- `validation_summary.json`: unrounded validation means and their difference, with run settings. The comparison suite aggregates these after its jobs finish, avoiding concurrent writes to a shared CSV. Standalone runs do not modify the historical `runs/comparison.csv`.
-- `validation_before.csv` and `validation_after.csv`: coverage progression and final coverage for each validation seed.
-- `q_diagnostics.csv`: prediction/target statistics, remaining-cell-bound violations, and terminal prediction error for every optimizer update.
-- `validation_q_before.csv` and `validation_q_after.csv`: per-decision Q-values and realized remaining returns during greedy validation.
-- `timing.json`: evaluation, rollout, optimization, and total wall-clock timings.
-
-- `metrics.csv`: one row per completed episode, containing the dynamics seed, epsilon, initial/final cell counts, final coverage fraction, total reward, episode/cumulative integration steps, loss, replay size, and optimizer-update count. Loss is blank during replay warmup. Coverage and reward describe the rollout before that episode's optimizer update.
-- `checkpoint.pt`: latest completed episode's weights after its optimizer update, together with network dimensions, seed, episode number, cumulative simulation steps, and update count. A temporary file is replaced atomically so an interrupted save preserves the preceding checkpoint. The checkpoint's episode number identifies the saved weights if the CSV extends beyond it after a failed save.
-
-To rerun the initial `1e-3` configuration and A–D into identically structured folders, use `python -m model.compare_runs --workers 5`. See the [Q-value audit guide](docs/q_value_audit.md) for the exact configurations, file schema, and interpretation. Each suite uses a fresh output directory and preserves earlier runs.
-
-Reload a checkpoint for inference using its printed run directory:
-
-```python
-import torch
-from model.model import DQN
-
-checkpoint = torch.load("runs/dqn_seed42_<suffix>/checkpoint.pt",
-                        map_location="cpu", weights_only=True)
-model = DQN(**checkpoint["model_kwargs"])
-model.load_state_dict(checkpoint["model_state_dict"])
-model.eval()
-model.requires_grad_(False)
-```
-
-These are inference checkpoints, not exact training-resumption snapshots: optimizer state, replay memory, target weights, and RNG states are not stored. For a different episode count, call `train(num_episodes=..., seed=..., output_root=...)` from `model.training`; changing episode count does not automatically change the epsilon decay duration. Keep all training dynamics-seed blocks separate from validation seeds 2000–2999 when increasing training length or changing its seed. A decreasing loss alone does not establish better exploration.
-
-### Local GPU duration diagnostic
-
-For the local M4 GPU duration diagnostic, run `python -m model.long_run` from a normal macOS Terminal. It requires working PyTorch MPS access and exits if the GPU is unavailable. The run uses balanced Double DQN, 16 random warm-up campaigns, 1,000 learning campaigns, four updates per learning campaign, and otherwise the settings from the online replay comparison. Training uses dynamics seeds 42–10201; validation uses 1000000–1000999. This is one training replicate on the existing landscape, with a new validation seed set; its scores are not directly paired with the previous CPU experiment.
-
-To add two MPS training replicates, use `python -m model.long_run --seeds 20042 40042`. They run sequentially, use the same validation campaigns, and write separate unique run directories. Their training dynamics seed ranges are 20042–30201 and 40042–50201, respectively. The default invocation still runs seed 42.
-
-Results go to a unique directory under `runs/mps_long_training/`. In addition to the standard outputs, `episode_116/`, `episode_266/`, and `episode_516/` contain weights and validation results after 100, 250, and 500 learning campaigns. The final weights and validation cover 1,000 learning campaigns. `learning_curve.csv` summarizes coverage, terminal prediction error, and Q-bound violations at each evaluation. The generic `train(validation_episodes=(...))` argument counts completed campaigns **including warm-up**; the final evaluation is automatic. Intermediate evaluation time is recorded separately. Trajectory simulation still runs on the CPU, so this small model may receive little GPU speedup. Checkpoints support inference, not exact training resumption.
-
-### Open the baseline experiments
-
-Jupyter is optional and is not declared as a core package dependency:
-
-```bash
+```sh
 python -m pip install notebook ipykernel
 python -m notebook "src/environments/landscapes_2d/env_1/sampling baselines.ipynb"
 ```
 
-Select the kernel associated with the installed environment, then run cells in order. The four repeated-method blocks default to 100 campaigns each: together they simulate 40 million integration steps, excluding single-run demonstrations. Repeated campaigns disable plotting. Single-run plots and the comparative boxplot are produced by their respective cells; some plot filenames are reused, so rerunning can replace figures.
+### Original env_1 notebook
 
-### Run the existing tests
+Run cells in order in the installed project environment. Five repeated-method blocks default to 100 campaigns each, for 50 million integration steps plus demonstrations. Frontier figures are optional via `frontier_restart(plot=True)` and go into unique `env_1/figs/frontier_seed*/` directories. Five-method boxplots go into unique `env_1/figs/five_method_comparison_*/` directories. Existing methods retain their earlier plotting behavior and some historical filenames can be reused.
 
-```bash
-python -m pytest tests/test_q_audit.py -q
+The updated frontier and comparative cells intentionally have cleared saved outputs. A smoke check is not a replacement for the full repeated benchmark. Single-landscape seed comparisons from this notebook must not be confused with the independent-landscape analysis above.
+
+### Training and evaluation commands
+
+Use module execution so package imports resolve. The basic development demonstration is:
+
+```sh
+python -m model.training
 ```
 
-The audit tests check that diagnostics preserve weight updates and action masking, terminal statistics handle missing terminal samples correctly, and completed runs share the same saved files and paired validation seeds. Synthetic episodes keep output tests inexpensive. They do not establish scientific performance or generalization.
+The original long env_1 pretraining protocol is:
 
-### Evaluate the frozen model on the four new landscapes
-
-```bash
-python -m model.evaluate_landscapes --workers 4 --num-runs 100 --base-seed 42
+```sh
+python -m model.long_run --seeds 42 20042 40042
 ```
 
-Each landscape (`env_2` through `env_5`) runs in its own subprocess. Each process
-uses one CPU thread and the same frozen checkpoint, with no training or random
-policy exploration. By default, the script selects the most recently saved
-`runs/mps_long_training/dqn_seed*/checkpoint.pt`; copied evaluations and milestone
-subdirectories are excluded. To choose an exact model, pass `--checkpoint PATH`.
-At the time of adding this command, the latest original checkpoint is
-`runs/mps_long_training/dqn_seed40042_krby1kp3/checkpoint.pt` (episode 1016).
+For mixed-landscape continuation, supply the exact corresponding pretrained checkpoint rather than selecting a model using test performance:
 
-The default 100 campaign seeds are `42, 52, ..., 1032`, matching the new heuristic
-notebooks. Each campaign uses 100,000 simulation steps: 10,000 initial steps and
-nine restart segments. Coverage is recorded every 10,000 steps. Comparisons also
-require the same landscape definitions and simulation settings; matching seeds
-alone does not establish a fair comparison. These are evaluations on new
-landscapes, not further training on them.
+```sh
+python -m model.mixed_landscapes --seed 40042 --checkpoint /path/to/env1/checkpoint.pt
+```
 
-Every invocation creates a unique `runs/landscape_evaluation_*/` directory:
+This trains on the frozen training split, selects using validation, and evaluates the ordinary test split. Evaluate that same frozen selection separately on env_6:
 
-- `manifest.json` and `checkpoint.pt`: frozen weights, original path, hash, seeds,
-  simulation settings, training metadata, and evaluation source hashes.
-- `env_*/coverage.csv`, `q_diagnostics.csv`, `summary.json`, `timing.json`, and
-  `console.log`: identical outputs for each landscape, with the worker PID recorded.
-- `summary.csv`, `execution_status.json`, and `timing.json`: combined means and
-  standard deviations, worker outcomes, and overall elapsed time.
+```sh
+python -m model.evaluate_holdout --checkpoint /path/to/mixed_run/selected_checkpoint.pt
+```
 
-Simulation time and policy selection time are measured separately. Policy
-selection includes observation construction, neural inference, and action
-masking. Training costs are not incurred again. A failed worker marks the suite
-incomplete; failed campaigns are not silently replaced or dropped. For a short
-execution check, use `--num-runs 1`; this cannot estimate performance variability.
-No heuristic campaigns are rerun by this command.
+The long-run, mixed-landscape, holdout, and replication launchers require MPS and stop if it is unavailable; they do not silently start CPU training. `python -m model.replicate_mixed` reproduces the fixed local seed-42/20042 continuation sequence only when its recorded reference run and parent checkpoint paths exist and source hashes match. Fresh installations must explicitly provide compatible checkpoints; the defaults refer to this project's local experiment archive. Automatic exact mid-run resume is not implemented: loading weights into a new run resets optimizer, replay, and schedule.
 
-## 10. Repository layout
+Generate the matched five-method heuristic benchmarks on CPU:
+
+```sh
+python -m environments.landscapes_2d.env_6.benchmark --split test --workers 4 --runs-per-instance 20
+python -m environments.landscapes_2d.env_6.benchmark --split holdout --workers 4 --runs-per-instance 20
+```
+
+Despite the module location, `--split test` loads only the ordinary test split. Each instance is one worker job and all five methods share its campaign seeds. Completed benchmarks save counts, coverage progression, timing, manifests, and failure status. The env_6 notebook loads completed benchmarks and generates plots under `env_6/figs/<benchmark-name>/`.
+
+The older fixed-env_2–env_5 evaluation remains available through `python -m model.evaluate_landscapes --checkpoint PATH --workers 4 --num-runs 100`. It is an exploratory evaluation of four fixed examples, distinct from the frozen sampled-dataset study.
+
+### Results and available artifacts
+
+The versionable [results snapshot](docs/results/2d_replication/REPORT.md) includes comparison tables, per-model and per-landscape gains, plots, checkpoint hashes, analysis choices, and provenance. It was copied from the completed local analysis:
 
 ```text
-mol-dynamiQ/
-├── README.md
-├── pyproject.toml                 # Source-package metadata
-├── requirements.txt               # Development requirements
-├── src/
-│   ├── environments/
-│   │   └── landscapes_2d/env_1/
-│   │       ├── landscapes.py      # Energy, gradient, landscape plot
-│   │       ├── dynamics.py        # Integration, reflection, archive, plots
-│   │       ├── sampling baselines.ipynb
-│   │       └── fig/               # Saved experiment figures
-│   └── model/
-│       ├── model.py               # DQN, Transition, ReplayMemory
-│       ├── data_prep.py           # Observation tensor and device selection
-│       └── training.py            # Episodes, action selection, DQN updates
-└── tests/
-    └── test_training.py
+runs/mixed_replication/seeds42_20042_kv3yjuvf/statistics/
 ```
 
-Training defaults to `env_1`. Evaluation can explicitly select the dynamics module
-for `env_2` through `env_5`, which share the trained grid, coordinate bounds, and
-simulation settings. This interface supports the current toy landscapes; it is
-not a general molecular simulator.
+The raw runs and checkpoint weights live under Git-ignored `runs/`; they are **not bundled with the snapshot or guaranteed to exist in a fresh clone**. The report's analysis command requires those local runs and earlier statistical helper files. Publishing the full raw-data/checkpoint bundle and a standalone analysis entry point is still required for complete external reproduction. Do not regenerate v1 manifests to alter an existing benchmark; create a new version for deliberate distribution changes.
 
-## 11. Roadmap and release criteria
+Run the test suite with:
 
-| Stage | Work | Evidence required to advance |
-|---|---|---|
-| 1. Toy mechanics | Dynamics, archive, conventional methods, DQN updates | Correct accounting, valid actions, finite losses, reproducible runs; basic implementation is present |
-| 2. Controlled DQN comparison | Adequate training, checkpointing, frontier baseline, frozen evaluation | Replicated comparisons against all baselines with uncertainty and cost reporting |
-| 3. Landscape generalization | Multiple 2D instances and families; complexity and grid studies | Independent test landscapes and explicit analysis of failures |
-| 4. Dimensional extension | Selected 3D toy problems and an appropriate representation | Evidence that behavior survives the change in dimensionality |
-| 5. Molecular pilot | A small real MD system, then a justified set of protein systems | Valid restart states, fair MD budgets, task-relevant metrics, independent validation |
-| 6. Research release | Package, checkpoint, benchmark definitions, figures, result exports | Reproducible documented findings, including negative results |
+```sh
+python -m unittest discover -s tests -v
+```
 
-Moving to higher dimensions is an empirical milestone, not a fixed number of completed landscapes. The initial release prioritizes a small, understandable adaptive-exploration artifact rather than a comprehensive molecular simulation platform.
+Tests cover split/checksum integrity, gradients, archive and budget accounting, eligible actions and frontier behavior, checkpoint selection, output consistency, and evaluation orchestration. Passing software tests does not establish scientific generalization.
 
-## 12. Scope and limitations
+## Next stage: controlled 3D exploration
 
-- **No demonstrated learned-policy advantage yet.** The existing results compare conventional methods only.
-- **No validated MD acceleration.** Two-dimensional overdamped toy dynamics do not establish improvements for atomistic protein simulations.
-- **No thermodynamic or kinetic accuracy claim.** Restart-biased visitation counts are not automatically equilibrium populations, and restart discontinuities cannot be interpreted as physical transitions.
-- **No cross-protein transfer claim.** Different proteins require appropriate representations, restart state handling, and independent benchmarks.
-- **No automatic reuse of the toy integrator for proteins.** Real MD may require velocities, constraints, thermostat state, force fields, solvent, and a dedicated simulation engine. The restart-selection idea can transfer independently of this integrator.
-- **Finite recorded trajectories are insufficient for unrestricted adaptive exploration.** An offline dataset only contains its recorded outcomes; arbitrary new continuations require a simulator or a separately validated transition model. Offline replay results must be distinguished from prospective MD experiments.
-- **One landscape cannot establish generalization.** Current coverage depends on grid design, bounds, temperature, timestep, initial position, and archive semantics.
+The replicated 2D results justify a 3D proof of concept. They do not show that the current checkpoint can directly act in 3D.
 
-The artifact should remain useful if DQN fails to beat least-visited or inverse-count sampling. In that case, the benchmark, reusable baselines, and documented failure conditions are deliverables in their own right.
+1. **Generalize the existing helpers.** Positions, trajectories, gradients, grid indexing, representative archives, and observation building need consistent dimension handling. Preserve restart and budget semantics.
+2. **Validate a simple 3D environment.** Start with $U_3(x,y,z)=U_2(x,y)+k_z z^2$ and gradient $(\partial_x U_2,\partial_y U_2,2k_z z)$. This separable extension is an engineering check; then introduce coupling between coordinates for the substantive benchmark.
+3. **Choose grid resolution explicitly and run the baselines.** A $4^3$ grid retains 64 actions but is coarser per axis; $8^3$ preserves eight bins per coordinate and introduces 512 actions. A 3D frontier has six in-domain cardinal neighbors. Compare methods on the same 3D grid and budget, not raw cell totals between dimensions.
+4. **Adapt and train the DQN.** For dimension $d$ and $M$ cells, the current feature design has $(d+2)M+1$ inputs and $M$ outputs. At $d=3$, $M=512$, that means **2,561 inputs and 512 outputs**, versus 257 and 64 now. Training this resized model is a new learning experiment; transferring weights requires a defined mapping and comparison with fresh initialization.
+5. **Freeze new splits and evaluate.** Use validation for model choices, keep final 3D test instances separate, retain multiple training seeds, and report failures and costs alongside coverage. Keep the present 2D result fixed.
 
-## 13. Research context
+Grid resolution, noise, timestep, segment length, landscape complexity, representative selection, and observation ablations remain useful sensitivity studies. More landscapes alone will not answer representation or numerical-resolution questions.
 
-The learning machinery follows the DQN approach of combining a neural action-value function with replay and a target network. See Mnih et al., *Human-level control through deep reinforcement learning*, Nature (2015). [Paper](https://doi.org/10.1038/nature14236)
+## Repository map
 
-Adaptive-sampling performance depends on the scientific objective. Hruska et al., *Quantitative comparison of adaptive sampling methods for protein dynamics* (2018), compare strategies for exploration and slow dynamical processes, motivating strong conventional baselines and explicit endpoints here. Their molecular-model results do not validate this toy implementation. [Paper](https://pubmed.ncbi.nlm.nih.gov/30599712/)
+```text
+src/
+  environments/landscapes_2d/
+    env_1/ ... env_5/       Fixed toy examples, dynamics, baseline notebooks
+    env_6/                  Curved-channel holdout, benchmark runner, notebook
+    samples.py              Parameterized landscape families and dataset loaders
+    heuristics.py           Shared five-method campaign and restart helpers
+    generate_samples.py     Versioned instance generation
+    datasets/               Frozen splits, checksums, protocol, benchmark outputs
+  model/
+    model.py                DQN, transitions, replay
+    data_prep.py            Observation construction and device selection
+    training.py             Campaigns, Double DQN updates, diagnostics, persistence
+    long_run.py             Original env_1 pretraining protocol
+    mixed_landscapes.py      Mixed training, validation selection, ordinary test
+    evaluate_holdout.py      Frozen selected-model family-holdout evaluation
+    replicate_mixed.py       Fixed local training-seed replication
+    evaluate_landscapes.py   Older fixed-landscape worker-based evaluation
+docs/results/2d_replication/ Versionable statistical report and summary artifacts
+tests/                      Numerical and workflow checks
+runs/                       Local raw experiments and weights; Git-ignored
+```
 
-Reinforcement learning has already been investigated for adaptive molecular sampling. REAP learns the relative importance of reaction coordinates; mol-dynamiQ's current formulation instead assigns Q-values to archived grid-cell restart actions. This distinction describes the implementation, not a claim of novelty over the broader literature. [REAP paper](https://arxiv.org/abs/1710.00495)
+## Limitations and release goals
+
+- The evidence concerns bounded 2D overdamped toy landscapes and a particular grid-based coverage objective. One additional family and three model seeds do not establish unrestricted generalization.
+- The current experiments do not isolate the causal contribution of each stabilization choice or prove that mixed training is superior to its starting pretrained model on the final test sets.
+- Grid and first-representative archive choices constrain what the policy can learn. A small input representation may omit relevant history or local dynamical information.
+- No 3D, atomistic protein, cross-protein, thermodynamic, or kinetic validation has been completed. Restart-biased counts are not automatically equilibrium probabilities.
+- Real MD requires valid restart states and appropriate simulation machinery, potentially including velocities, constraints, solvent, and thermostat state. Reusing this toy integrator is not a protein MD implementation.
+- Recorded MD trajectories alone cannot provide arbitrary new continuations from selected configurations. Offline replay and prospective adaptive MD must be evaluated and described separately.
+- A distributable checkpoint, full result archive, pinned environment, standalone statistics workflow, and comprehensive failure-sensitive reporting remain release work.
+
+The goal remains an understandable research package for adaptive exploration, with strong conventional alternatives and transparent negative results. A comprehensive molecular simulation platform is outside the first-release scope.

@@ -1,0 +1,12 @@
+{
+  "test": {
+    "mean_across_models": 29.219166666666666,
+    "sd_across_models": 0.5750670250791036,
+    "n_models": 3
+  },
+  "holdout": {
+    "mean_across_models": 27.053333333333338,
+    "sd_across_models": 0.06829775496554281,
+    "n_models": 3
+  }
+}
