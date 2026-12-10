@@ -7,7 +7,7 @@ def asymmetric_double_well(position, a, b):
     u = a*(x**2 - 1)**2 + (y**2) +b*x
     return u
 
-def assymetric_double_well_gradient(position, a, b):
+def asymmetric_double_well_gradient(position, a, b):
     (x, y) = position
     
     du_dx = 4 * a * x * (x**2 - 1) + b

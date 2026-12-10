@@ -1,0 +1,344 @@
+{
+  "pyproject.toml": {
+    "mtime": 1796783367.0246167,
+    "seen": 1796860774.9261382,
+    "ast_hash": "a929fbc3bb83cf1804f849a03de0a665",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/dynamics.py": {
+    "mtime": 1796857822.0950034,
+    "seen": 1796860774.9261398,
+    "ast_hash": "22a22104b2d8d37e07627a36637815cc",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/landscapes.py": {
+    "mtime": 1796680420.5827749,
+    "seen": 1796860774.926141,
+    "ast_hash": "171f5b1a4c4cdbe04f5e5616c9b2c5c6",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/dynamics.py": {
+    "mtime": 1796860717.0773392,
+    "seen": 1796860774.926142,
+    "ast_hash": "668a6946f9ef1adb1a65d7054aaceff8",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/landscapes.py": {
+    "mtime": 1796860717.00627,
+    "seen": 1796860774.926142,
+    "ast_hash": "f5c33faa7ed2e031c2fc94c7e04b89a8",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/dynamics.py": {
+    "mtime": 1796860717.0774577,
+    "seen": 1796860774.926142,
+    "ast_hash": "8e6040466a2b3c4a9411d2c8b155fe74",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/landscapes.py": {
+    "mtime": 1796859949.2885609,
+    "seen": 1796860774.926143,
+    "ast_hash": "a4ab0d33dcdd871afbd53e144101a011",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/dynamics.py": {
+    "mtime": 1796860717.0775442,
+    "seen": 1796860774.926143,
+    "ast_hash": "553953e94ecfa4ed5f3250042668659e",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/landscapes.py": {
+    "mtime": 1796858984.0956097,
+    "seen": 1796860774.926144,
+    "ast_hash": "031049e57827494e2879e5896fc9e0f6",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/dynamics.py": {
+    "mtime": 1796860717.0776238,
+    "seen": 1796860774.926144,
+    "ast_hash": "088fd272de9a5d59796c67ab1e0e5157",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/landscapes.py": {
+    "mtime": 1796858984.1101747,
+    "seen": 1796860774.926145,
+    "ast_hash": "792dc88be1079cb1611589e3bdb6e85b",
+    "semantic_hash": ""
+  },
+  "src/model/compare_runs.py": {
+    "mtime": 1796793717.6779182,
+    "seen": 1796860774.926145,
+    "ast_hash": "b9b8100ae6573f021165a66d18989623",
+    "semantic_hash": ""
+  },
+  "src/model/data_prep.py": {
+    "mtime": 1796783366.9965343,
+    "seen": 1796860774.926145,
+    "ast_hash": "e1d4479732bbd51995a34a72ca7cf2f0",
+    "semantic_hash": ""
+  },
+  "src/model/long_run.py": {
+    "mtime": 1796850061.959144,
+    "seen": 1796860774.926146,
+    "ast_hash": "896d55b4280db14557a0bf04c02e793e",
+    "semantic_hash": ""
+  },
+  "src/model/model.py": {
+    "mtime": 1796846737.6192348,
+    "seen": 1796860774.926146,
+    "ast_hash": "d6a4c2a8385d256f6b269caab913e357",
+    "semantic_hash": ""
+  },
+  "src/model/training.py": {
+    "mtime": 1796848287.691591,
+    "seen": 1796860774.926147,
+    "ast_hash": "2837dc20d809caacbac207871ef24355",
+    "semantic_hash": ""
+  },
+  "tests/test_landscape_plots.py": {
+    "mtime": 1796860805.0006313,
+    "seen": 1796860857.148997,
+    "ast_hash": "4d97e4ecce1217afe0a8204bb2ee9805",
+    "semantic_hash": ""
+  },
+  "tests/test_training_milestones.py": {
+    "mtime": 1796850061.973014,
+    "seen": 1796860774.926147,
+    "ast_hash": "4d6d1d129f2f940ac2c7d4c24c334eb0",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796850061.98665,
+    "seen": 1796860774.9261482,
+    "ast_hash": "11df75d1051cd6a5704da6f37b81632a",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1796672185.922758,
+    "seen": 1796860774.9261482,
+    "ast_hash": "40f88325dee25c480a318f9cc0dcd281",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/double_well_energy_landscape.png": {
+    "mtime": 1796757726.8977165,
+    "seen": 1796860774.9261491,
+    "ast_hash": "eccdfb3d8f8180006b3a4bf2fd058357",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_campaign_heatmap.png": {
+    "mtime": 1796758059.716652,
+    "seen": 1796860774.9261491,
+    "ast_hash": "83978c7af19ad19d70ed3ee12ae3cc54",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_continuous_heatmap.png": {
+    "mtime": 1796760889.9077005,
+    "seen": 1796860774.9261491,
+    "ast_hash": "2af55eac5d93d2c9c9dcd8bc3095a6a3",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_final_coverage_boxplot.png": {
+    "mtime": 1796766353.779507,
+    "seen": 1796860774.9261498,
+    "ast_hash": "1831221b016c4ac8eaae202ae9b725fe",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_0.png": {
+    "mtime": 1796766030.5703816,
+    "seen": 1796860774.9261498,
+    "ast_hash": "a0b0e3c1f7c1f13e7a6c8194b2e1b07c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_1.png": {
+    "mtime": 1796766030.7547476,
+    "seen": 1796860774.9261508,
+    "ast_hash": "3e8813fcd0f87b24d7c051794c879d26",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_2.png": {
+    "mtime": 1796766030.9443324,
+    "seen": 1796860774.9261508,
+    "ast_hash": "bc859b7b15f023f72bac709bc1397c5d",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_3.png": {
+    "mtime": 1796766031.1400058,
+    "seen": 1796860774.9261508,
+    "ast_hash": "0980efe7e13c7dca118ac376ace007de",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_4.png": {
+    "mtime": 1796766031.3288774,
+    "seen": 1796860774.926152,
+    "ast_hash": "8c75ed2c378a7114780ee6473815c032",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_5.png": {
+    "mtime": 1796766031.5152647,
+    "seen": 1796860774.926152,
+    "ast_hash": "f78342860948434f5f52d5bdf2291106",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_6.png": {
+    "mtime": 1796766031.699694,
+    "seen": 1796860774.926152,
+    "ast_hash": "88a9152529d29ff8e86542ef1974f866",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_7.png": {
+    "mtime": 1796766031.8868356,
+    "seen": 1796860774.926153,
+    "ast_hash": "daa038cf0303d1f736b6684fd7c318e1",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_8.png": {
+    "mtime": 1796766032.0856638,
+    "seen": 1796860774.926153,
+    "ast_hash": "12a7a10d42ac89815ea51b288bf77570",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_inverse_count_orig.png": {
+    "mtime": 1796766030.381842,
+    "seen": 1796860774.926154,
+    "ast_hash": "d67df5ee79d04d43ab468d1f8dd65b73",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_0.png": {
+    "mtime": 1796763979.8156364,
+    "seen": 1796860774.926154,
+    "ast_hash": "bc51c57d401f35ceab76df48565cd7d8",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_1.png": {
+    "mtime": 1796763980.0839608,
+    "seen": 1796860774.926154,
+    "ast_hash": "ed64a8ac8866431602739ae17cadc6fc",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_2.png": {
+    "mtime": 1796763980.36092,
+    "seen": 1796860774.926155,
+    "ast_hash": "9de66ea5954a75e20c39117a76ddb792",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_3.png": {
+    "mtime": 1796763980.6282167,
+    "seen": 1796860774.926155,
+    "ast_hash": "9e07b4795ef3929ceff4902c61859a18",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_4.png": {
+    "mtime": 1796763980.8943672,
+    "seen": 1796860774.926156,
+    "ast_hash": "06246ad2a11d614142ccb0cb04390de7",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_5.png": {
+    "mtime": 1796763981.1592197,
+    "seen": 1796860774.926156,
+    "ast_hash": "21aa38fbd35e01cbf7c37d005899221f",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_6.png": {
+    "mtime": 1796763981.4542377,
+    "seen": 1796860774.926156,
+    "ast_hash": "e33f03fafdbd0741f5142d4ebe1402ab",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_7.png": {
+    "mtime": 1796763981.7218761,
+    "seen": 1796860774.926157,
+    "ast_hash": "1acf010d935e9e751f2394cdaa02b02a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_8.png": {
+    "mtime": 1796763982.023698,
+    "seen": 1796860774.926157,
+    "ast_hash": "afd49fc0c1b4693353e983289690fc41",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_least_sampled_orig.png": {
+    "mtime": 1796763979.490429,
+    "seen": 1796860774.9261582,
+    "ast_hash": "d67df5ee79d04d43ab468d1f8dd65b73",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_segment_heatmaps.png": {
+    "mtime": 1796758059.6354039,
+    "seen": 1796860774.9261582,
+    "ast_hash": "eb68b9e14fb45bc2eb67467619249249",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_0.png": {
+    "mtime": 1796757671.3939755,
+    "seen": 1796860774.9261582,
+    "ast_hash": "d6bea275366179d287ba050fb1e210da",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_1.png": {
+    "mtime": 1796757671.641457,
+    "seen": 1796860774.9261591,
+    "ast_hash": "3e8813fcd0f87b24d7c051794c879d26",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_2.png": {
+    "mtime": 1796757671.8908567,
+    "seen": 1796860774.9261591,
+    "ast_hash": "f0ca859b5ec6de1a9da97245f2f8215d",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_3.png": {
+    "mtime": 1796757672.141067,
+    "seen": 1796860774.9261591,
+    "ast_hash": "1222135dee94c83b92bb8322a6737637",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_4.png": {
+    "mtime": 1796757672.388897,
+    "seen": 1796860774.9261599,
+    "ast_hash": "325314eb5e179e0f9b9fcd302f569632",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_5.png": {
+    "mtime": 1796757672.6358175,
+    "seen": 1796860774.9261599,
+    "ast_hash": "dedc550c98084410271123ed5fdf3224",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_6.png": {
+    "mtime": 1796757672.8876727,
+    "seen": 1796860774.9261608,
+    "ast_hash": "88a9152529d29ff8e86542ef1974f866",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_7.png": {
+    "mtime": 1796757673.1345983,
+    "seen": 1796860774.9261608,
+    "ast_hash": "4b088c8c9fb1f979e428c7324fa45705",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_8.png": {
+    "mtime": 1796757673.386926,
+    "seen": 1796860774.9261608,
+    "ast_hash": "1b62e9c9bd6b4b9bb076865322e2b368",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_cont.png": {
+    "mtime": 1796758623.73477,
+    "seen": 1796860774.926162,
+    "ast_hash": "8ae905af1dd2a9e18d2a6fbbd2e09014",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_1/fig/langevin_trajectory_orig.png": {
+    "mtime": 1796757664.1431909,
+    "seen": 1796860774.926162,
+    "ast_hash": "d67df5ee79d04d43ab468d1f8dd65b73",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/unequal_barrier_four_well_energy_landscape.png": {
+    "mtime": 1796859014.1269631,
+    "seen": 1796860774.926163,
+    "ast_hash": "379e6ca155f1164cc65c8b612094d53d",
+    "semantic_hash": ""
+  }
+}

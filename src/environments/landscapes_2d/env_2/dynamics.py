@@ -1,10 +1,11 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
 # Support package imports and running this file directly.
 if __package__:
     from .landscapes import double_well_high_energy_barrier, double_well_high_energy_gradient
 else:
-    from landscapes import double_well_high_energy_barrier, double_well_high_energy_gradient
+    from landscapes import double_well_high_energy_barrier, double_well_high_energy_gradient # type:ignore
 
 LOWER_BOUND = -2.0
 UPPER_BOUND = 2.0
@@ -68,7 +69,11 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
         trajectory[step+1] = position
     return trajectory
 
-def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
+def plot_trajectory(trajectory, filename=None):
+    if filename is None:
+        filename = Path(__file__).resolve().parent / "figs" / "langevin_trajectory_orig.png"
+    filename = Path(filename)
+    filename.parent.mkdir(parents=True, exist_ok=True)
     x = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     y = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     X, Y = np.meshgrid(x, y)
@@ -92,7 +97,7 @@ def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
     ax.set(
     xlabel="x (dimensionless)",
     ylabel="y (dimensionless)",
-    title="Langevin trajectory on the double-well landscape",
+    title="Langevin trajectory: higher-barrier double well",
     aspect="equal",
     )
     ax.legend()
@@ -136,3 +141,5 @@ if __name__ == "__main__":
     print(visit_counts)
 
     print(visit_pos)
+
+    plot_trajectory(trajectory)

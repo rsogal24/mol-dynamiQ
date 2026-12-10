@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
 
 def double_well_high_energy_barrier(position, a):
     (x, y) = position
@@ -35,12 +36,14 @@ def plot_double_well():
     )
     fig.colorbar(surface, ax=ax, label='Energy U (dimensionless)')
     ax.set(
-        title='Double-well energy landscape',
+        title='Higher-barrier double well (a=2)',
         xlabel='x (dimensionless)', ylabel='y (dimensionless)',
         aspect='equal',
     )
     ax.legend(loc='upper right')
-    fig.savefig('double_well_energy_landscape.png', dpi=300)
+    fig_dir = Path(__file__).resolve().parent / 'figs'
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(fig_dir / 'double_well_high_energy_barrier_landscape.png', dpi=300)
     plt.show()
     plt.close(fig)
 

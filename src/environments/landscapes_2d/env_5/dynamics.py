@@ -1,15 +1,16 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
 # Support package imports and running this file directly.
 if __package__:
-    from .landscapes import quadruple_well, quadruple_well_gradient
+    from .landscapes import unequal_barrier_four_well, unequal_barrier_four_well_gradient
 else:
-    from landscapes  import quadruple_well, quadruple_well_gradient
+    from landscapes import unequal_barrier_four_well, unequal_barrier_four_well_gradient # type: ignore
 
 LOWER_BOUND = -2.0
 UPPER_BOUND = 2.0
 GRID_SIZE = 8
-BARRIER_HEIGHT = 2.0
+SYMMETRY = 0.3
 
 def position_to_cell(position):
     position = np.asarray(position, dtype=float)
@@ -58,7 +59,7 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
     trajectory = np.zeros((n_steps + 1, 2))
     trajectory[0] = position
     for step in range(n_steps):
-        gradient = quadruple_well_gradient(position)
+        gradient = unequal_barrier_four_well_gradient(position, SYMMETRY)
         drift = -mobility * gradient * dt
 
         xi = rng.standard_normal(size=position.shape)
@@ -68,11 +69,15 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
         trajectory[step+1] = position
     return trajectory
 
-def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
+def plot_trajectory(trajectory, filename=None):
+    if filename is None:
+        filename = Path(__file__).resolve().parent / "figs" / "langevin_trajectory_orig.png"
+    filename = Path(filename)
+    filename.parent.mkdir(parents=True, exist_ok=True)
     x = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     y = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     X, Y = np.meshgrid(x, y)
-    Z = quadruple_well((X, Y))
+    Z = unequal_barrier_four_well((X, Y), SYMMETRY)
 
     fig, ax = plt.subplots(figsize=(8, 6))
     surface = ax.contourf(X, Y, Z, levels=50, cmap="viridis")
@@ -92,7 +97,7 @@ def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
     ax.set(
     xlabel="x (dimensionless)",
     ylabel="y (dimensionless)",
-    title="Langevin trajectory on the double-well landscape",
+    title="Langevin trajectory: four wells, unequal barriers",
     aspect="equal",
     )
     ax.legend()
@@ -132,7 +137,9 @@ if __name__ == "__main__":
 
     visit_counts, visit_pos = count_visits(trajectory)
     visited_cells = np.count_nonzero(visit_counts)
-   
+
     print(visit_counts)
 
     print(visit_pos)
+
+    plot_trajectory(trajectory)

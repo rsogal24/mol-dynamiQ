@@ -1,15 +1,17 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from pathlib import Path
 # Support package imports and running this file directly.
 if __package__:
-    from .landscapes import double_well_high_energy_barrier, double_well_high_energy_gradient
+    from .landscapes import asymmetric_double_well, asymmetric_double_well_gradient
 else:
-    from landscapes import double_well_high_energy_barrier, double_well_high_energy_gradient
+    from landscapes import asymmetric_double_well, asymmetric_double_well_gradient # type: ignore
 
 LOWER_BOUND = -2.0
 UPPER_BOUND = 2.0
 GRID_SIZE = 8
-BARRIER_HEIGHT = 2.0
+QUARTIC_COEFF = 1
+ASYMMETRY = 0.3
 
 def position_to_cell(position):
     position = np.asarray(position, dtype=float)
@@ -58,7 +60,7 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
     trajectory = np.zeros((n_steps + 1, 2))
     trajectory[0] = position
     for step in range(n_steps):
-        gradient = double_well_high_energy_gradient(position, BARRIER_HEIGHT)
+        gradient = asymmetric_double_well_gradient(position, QUARTIC_COEFF, ASYMMETRY)
         drift = -mobility * gradient * dt
 
         xi = rng.standard_normal(size=position.shape)
@@ -68,11 +70,15 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
         trajectory[step+1] = position
     return trajectory
 
-def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
+def plot_trajectory(trajectory, filename=None):
+    if filename is None:
+        filename = Path(__file__).resolve().parent / "figs" / "langevin_trajectory_orig.png"
+    filename = Path(filename)
+    filename.parent.mkdir(parents=True, exist_ok=True)
     x = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     y = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     X, Y = np.meshgrid(x, y)
-    Z = double_well_high_energy_barrier((X, Y), BARRIER_HEIGHT)
+    Z = asymmetric_double_well((X, Y), QUARTIC_COEFF, ASYMMETRY)
 
     fig, ax = plt.subplots(figsize=(8, 6))
     surface = ax.contourf(X, Y, Z, levels=50, cmap="viridis")
@@ -92,7 +98,7 @@ def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
     ax.set(
     xlabel="x (dimensionless)",
     ylabel="y (dimensionless)",
-    title="Langevin trajectory on the double-well landscape",
+    title="Langevin trajectory: asymmetric double well",
     aspect="equal",
     )
     ax.legend()
@@ -126,3 +132,15 @@ def sanity_check(trajectory):
         raise ValueError("Trajectory must contain at least two positions")
     print("Sanity check passed: All positions are within the bounds [-2, 2] and trajectory has sufficient length.")
 
+if __name__ == "__main__":
+    trajectory = gen_traj(0.0, 0.0, mobility=1.0, dt=0.0005, temperature=0.2, n_steps=10000, seed=42)
+    sanity_check(trajectory)
+
+    visit_counts, visit_pos = count_visits(trajectory)
+    visited_cells = np.count_nonzero(visit_counts)
+
+    print(visit_counts)
+
+    print(visit_pos)
+
+    plot_trajectory(trajectory)
