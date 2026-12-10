@@ -228,8 +228,15 @@ With $\gamma=1$, maximizing expected return aligns with maximizing final coverag
 Replay stores `(state, action, reward, next_state, done)`. Double DQN uses the online network to select the best valid next action and the target network to evaluate it:
 
 $$
-a^*=\arg\max_{a'\in\mathcal A(s')}Q_\theta(s',a'),\qquad
- y=\begin{cases}r,&\mathrm{done},\\r+\gamma Q_{\bar\theta}(s',a^*),&\mathrm{otherwise}.\end{cases}
+a^* = \arg\max_{a' \in \mathcal{A}(s')} Q_\theta(s', a')
+$$
+
+$$
+y =
+\begin{cases}
+r, & \text{if terminal} \\
+r + \gamma Q_{\bar{\theta}}(s', a^*), & \text{otherwise}
+\end{cases}
 $$
 
 Smooth L1 loss compares this target with the online prediction for the action taken. Targets have no gradients; terminal transitions have no bootstrapped future reward. Adam updates the online network, gradients are clipped, and the target network periodically receives a weight copy.
