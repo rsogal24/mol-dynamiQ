@@ -1,0 +1,8 @@
+{
+  "scope": "Five baselines only; exploratory env_1 campaign-seed comparisons, not DQN inference",
+  "seed": 2026,
+  "n_pairs": 100,
+  "n_permutations": 99999,
+  "omnibus_p": 1e-05,
+  "multiplicity": "Holm across ten pairwise baseline contrasts"
+}

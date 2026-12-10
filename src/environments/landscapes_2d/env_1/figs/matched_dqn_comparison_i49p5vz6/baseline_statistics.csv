@@ -1,0 +1,11 @@
+comparison,mean_difference,p_raw,p_holm
+Random restart - Continuous,6.17,1e-05,0.0001
+Random restart - Least sampled,-0.67,0.20363,0.40726
+Random restart - Inverse count,-0.82,0.08141,0.24423
+Random restart - Spatial frontier,-2.06,5e-05,0.00030000000000000003
+Continuous - Least sampled,-6.84,1e-05,0.0001
+Continuous - Inverse count,-6.99,1e-05,0.0001
+Continuous - Spatial frontier,-8.23,1e-05,0.0001
+Least sampled - Inverse count,-0.15,0.69208,0.69208
+Least sampled - Spatial frontier,-1.39,0.00442,0.0221
+Inverse count - Spatial frontier,-1.24,0.00956,0.03824

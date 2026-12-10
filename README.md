@@ -165,7 +165,22 @@ For inverse count, $P(c)=N(c)^{-1}/\sum_{j\in\mathcal A}N(j)^{-1}$. This samples
 
 **Frontier convention:** use four cardinal neighbors, exclude diagonals and out-of-domain space, and score only occupied cells. When every eligible cell has score zero, all occupied cells tie. The selected restart position is always archived; an unvisited neighbor contributes to the score but is never directly chosen as a restart. This is a geometric baseline that does not require energy information.
 
-The common implementation is [heuristics.py](src/environments/landscapes_2d/heuristics.py). The [env_1 notebook](src/environments/landscapes_2d/env_1/sampling%20baselines.ipynb) now includes the same frontier helper alongside its original four methods, a five-method boxplot with every campaign shown, and ten Holm-adjusted pairwise comparisons. The new full 100-campaign frontier block and five-method outputs must be run before interpreting that updated notebook; the mixed-landscape results above come from already completed five-method benchmarks.
+The common implementation is [heuristics.py](src/environments/landscapes_2d/heuristics.py). The [env_1 notebook](src/environments/landscapes_2d/env_1/sampling%20baselines.ipynb) includes the same frontier helper alongside its original four methods. Its completed matched comparison reruns **all five baselines for 100 campaigns each**, then adds the saved evaluations of the three original env_1 pretrained DQNs as separate boxes. Each campaign uses seeds 1,000,000–1,000,990 (increments of 10) and 100,000 integration steps. The DQN data are reused evaluations after 1,000 learning episodes, not new training or mixed-landscape model results.
+
+| env_1 method | Final cells, mean ± campaign SD |
+|---|---:|
+| Continuous | 21.55 ± 5.12 |
+| Random restart | 27.72 ± 4.34 |
+| Least visited | 28.39 ± 4.01 |
+| Inverse count | 28.54 ± 3.90 |
+| Spatial frontier | 29.78 ± 3.45 |
+| Pretrained DQN, seed 42 | 30.42 ± 2.63 |
+| Pretrained DQN, seed 20042 | 30.36 ± 2.81 |
+| Pretrained DQN, seed 40042 | 30.37 ± 2.45 |
+
+[Eight-method boxplot with individual campaign dots](src/environments/landscapes_2d/env_1/figs/matched_dqn_comparison_i49p5vz6/coverage_boxplot_with_dqns.png) · [Matched scores](src/environments/landscapes_2d/env_1/figs/matched_dqn_comparison_i49p5vz6/scores.csv) · [Provenance](src/environments/landscapes_2d/env_1/figs/matched_dqn_comparison_i49p5vz6/plan.json)
+
+This single-landscape development comparison is distinct from the frozen mixed-landscape study. Its DQN advantage over frontier is about 0.58–0.64 cells descriptively; the boxplot alone does not establish significance. The notebook's ten Holm-adjusted pairwise tests concern the five baselines only.
 
 ## Learning formulation
 
@@ -290,9 +305,15 @@ python -m notebook "src/environments/landscapes_2d/env_1/sampling baselines.ipyn
 
 ### Original env_1 notebook
 
-Run cells in order in the installed project environment. Five repeated-method blocks default to 100 campaigns each, for 50 million integration steps plus demonstrations. Frontier figures are optional via `frontier_restart(plot=True)` and go into unique `env_1/figs/frontier_seed*/` directories. Five-method boxplots go into unique `env_1/figs/five_method_comparison_*/` directories. Existing methods retain their earlier plotting behavior and some historical filenames can be reused.
+The matched comparison and five-baseline statistical cells have saved executed outputs. To regenerate all 500 baseline campaigns on four CPU workers and combine them with the three saved DQN evaluations:
 
-The updated frontier and comparative cells intentionally have cleared saved outputs. A smoke check is not a replacement for the full repeated benchmark. Single-landscape seed comparisons from this notebook must not be confused with the independent-landscape analysis above.
+```sh
+python -m environments.landscapes_2d.env_1.benchmark --workers 4
+```
+
+Then run the notebook's import cell and matched-comparison section to load the latest completed run. Each execution creates a unique `env_1/figs/matched_dqn_comparison_*/` directory with scores, visitation grids, timing, DQN source hashes, and the eight-box figure. This local runner requires the three original `runs/mps_long_training/` artifacts listed in `benchmark.py`; the completed comparison files can be viewed without those checkpoints.
+
+The individual-method walkthroughs remain available, with repeated functions defaulting to the same evaluation seed blocks. Running all their repeated blocks also simulates 50 million integration steps. Frontier demonstration figures are optional via `frontier_restart(plot=True)` and go into unique `env_1/figs/frontier_seed*/` directories. Earlier methods retain some reusable historical filenames. Single-landscape seed comparisons must not be confused with the independent-landscape analysis above.
 
 ### Training and evaluation commands
 
