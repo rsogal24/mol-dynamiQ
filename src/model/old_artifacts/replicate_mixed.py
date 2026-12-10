@@ -8,9 +8,9 @@ from tempfile import mkdtemp
 import torch
 import numpy as np
 
-from model.evaluate_landscapes import load_model, write_json
-from model.mixed_landscapes import PROJECT, load_dataset, main as train_mixed
-from model.evaluate_holdout import main as evaluate_holdout
+from model.old_artifacts.evaluate_landscapes import load_model, write_json
+from model.old_artifacts.mixed_landscapes import PROJECT, load_dataset, main as train_mixed
+from model.old_artifacts.evaluate_holdout import main as evaluate_holdout
 
 REFERENCE = PROJECT/'runs/mixed_landscapes/seed40042_cyyxqyf_'
 REFERENCE_HOLDOUT = PROJECT/'runs/env_6_holdout/mps_tgz4o3te'
@@ -28,8 +28,17 @@ def check_protocol():
                'model/mixed_landscapes.py', 'environments/landscapes_2d/samples.py',
                'environments/landscapes_2d/env_1/dynamics.py',
                'environments/landscapes_2d/env_1/landscapes.py']
+    archive = Path(__file__).parent
+    migration = json.loads((archive/'migration.json').read_text())['files']
     for name in sources:
-        if hashlib.sha256((PROJECT/'src'/name).read_bytes()).hexdigest() != config['source_sha256'][name]:
+        if name.startswith('model/'):
+            entry = migration[name]
+            if hashlib.sha256((archive/Path(name).name).read_bytes()).hexdigest() != entry['archived_sha256']:
+                raise ValueError(f'Archived {name} changed since migration')
+            digest = entry['original_sha256']
+        else:
+            digest = hashlib.sha256((PROJECT/'src'/name).read_bytes()).hexdigest()
+        if digest != config['source_sha256'][name]:
             raise ValueError(f'{name} changed since seed 40042; restore the frozen protocol before replication')
     for seed,path in PARENTS.items():
         _, saved = load_model(path)

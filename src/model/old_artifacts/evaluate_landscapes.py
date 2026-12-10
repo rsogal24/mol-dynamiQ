@@ -16,11 +16,11 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from model.model import DQN
-from model.training import evaluate_policy
+from model.old_artifacts.model import DQN
+from model.old_artifacts.training import evaluate_policy
 
 LANDSCAPES = ('env_2', 'env_3', 'env_4', 'env_5')
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 def latest_checkpoint(root):
@@ -33,6 +33,8 @@ def latest_checkpoint(root):
 
 def load_model(path):
     checkpoint = torch.load(path, map_location='cpu', weights_only=True)
+    if checkpoint.get('model_type') == 'candidate_dqn_v1':
+        raise ValueError('Use candidate training/evaluation for candidate DQN checkpoints')
     model = DQN(**checkpoint['model_kwargs'])
     if checkpoint['model_kwargs']['n_observations'] != 257 or checkpoint['model_kwargs']['n_actions'] != 64:
         raise ValueError('These landscapes require the 257-input, 64-action checkpoint')
@@ -101,9 +103,9 @@ def run_evaluation(checkpoint_path=None, *, checkpoint_root=None, output_root=No
     frozen_checkpoint = suite / 'checkpoint.pt'
     shutil.copyfile(checkpoint_path, frozen_checkpoint)
     digest = hashlib.sha256(frozen_checkpoint.read_bytes()).hexdigest()
-    source_root = Path(__file__).resolve().parents[1]
-    sources = [Path(__file__), source_root/'model/training.py', source_root/'model/model.py',
-               source_root/'model/data_prep.py']
+    source_root = Path(__file__).resolve().parents[2]
+    sources = [Path(__file__), source_root/'model/old_artifacts/training.py', source_root/'model/old_artifacts/model.py',
+               source_root/'model/old_artifacts/data_prep.py']
     for name in landscapes:
         sources += list((source_root/'environments/landscapes_2d'/name).glob('*.py'))
     manifest = dict(
@@ -132,7 +134,7 @@ def run_evaluation(checkpoint_path=None, *, checkpoint_root=None, output_root=No
     def run_one(landscape):
         directory = suite / landscape
         directory.mkdir()
-        command = [sys.executable, '-u', '-m', 'model.evaluate_landscapes',
+        command = [sys.executable, '-u', '-m', 'model.old_artifacts.evaluate_landscapes',
                    '--worker-landscape', landscape, '--worker-dir', str(directory),
                    '--checkpoint', str(frozen_checkpoint), '--base-seed', str(base_seed),
                    '--num-runs', str(num_runs)]

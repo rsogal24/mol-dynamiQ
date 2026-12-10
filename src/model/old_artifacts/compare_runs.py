@@ -32,7 +32,7 @@ def run_comparison(output_root="runs", workers=5):
 
     def run_one(name, settings):
         learning_rate, decay, updates = settings
-        command = [sys.executable, "-u", "-m", "model.training",
+        command = [sys.executable, "-u", "-m", "model.old_artifacts.training",
                    "--output-root", str(suite), "--run-name", name,
                    "--device", "cpu", "--torch-threads", "1",
                    "--learning-rate", str(learning_rate), "--decay-episodes", str(decay),

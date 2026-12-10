@@ -7,8 +7,8 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from model import training
-from model.long_run import main
+from model.old_artifacts import training
+from model.old_artifacts.long_run import main
 
 
 def cheap_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None):
@@ -53,18 +53,18 @@ class TrainingMilestonesTest(unittest.TestCase):
             training.train(num_episodes=1016, seed=42, validation_seed=2000)
 
     def test_gpu_launcher_does_not_fall_back_to_cpu(self):
-        with patch("model.long_run.torch.backends.mps.is_available", return_value=False), \
-                patch("model.long_run.train") as train, self.assertRaises(SystemExit):
+        with patch("model.old_artifacts.long_run.torch.backends.mps.is_available", return_value=False), \
+                patch("model.old_artifacts.long_run.train") as train, self.assertRaises(SystemExit):
             main()
         train.assert_not_called()
 
     def test_gpu_launcher_passes_replication_seed(self):
         probe = torch.ones(2, requires_grad=True)
-        with patch("model.long_run.torch.backends.mps.is_available", return_value=True), \
-                patch("model.long_run.torch.ones", return_value=probe), \
-                patch("model.long_run.torch.mps.synchronize"), \
-                patch("model.long_run.train") as train, \
-                patch("model.long_run.summarize") as summarize:
+        with patch("model.old_artifacts.long_run.torch.backends.mps.is_available", return_value=True), \
+                patch("model.old_artifacts.long_run.torch.ones", return_value=probe), \
+                patch("model.old_artifacts.long_run.torch.mps.synchronize"), \
+                patch("model.old_artifacts.long_run.train") as train, \
+                patch("model.old_artifacts.long_run.summarize") as summarize:
             main(seed=20042)
         self.assertEqual(train.call_args.kwargs["seed"], 20042)
         self.assertEqual(train.call_args.kwargs["device"], "mps")

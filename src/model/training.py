@@ -14,8 +14,8 @@ import torch
 
 from environments.landscapes_2d.env_1.dynamics import GRID_SIZE, count_visits, gen_traj
 from environments.landscapes_2d.samples import Landscape
-from model.data_prep import create_device, build_observation_vector
-from model.model import DQN, Transition, ReplayMemory
+from model.data_prep import create_device
+from model.model import CandidateDQN, CandidateState, Transition, ReplayMemory, candidate_feature_creation
 
 
 Q_FIELDS = ["q_mean", "q_min", "q_max", "target_mean", "target_max",
@@ -24,32 +24,32 @@ Q_FIELDS = ["q_mean", "q_min", "q_max", "target_mean", "target_max",
             "terminal_count", "terminal_mae"]
 
 
+def build_candidate_state(visit_counts, visit_pos, budget_fraction):
+    # Replay keeps independent CPU snapshots, not a reference to the changing archive.
+    features, cells = candidate_feature_creation("cpu", visit_counts, visit_pos)
+    return CandidateState(features.detach().clone(), float(budget_fraction), visit_counts.size,
+                          tuple(tuple(int(index) for index in cell) for cell in cells))
+
+
+def score_state(model, state, device):
+    return model(state.features.to(device),
+                 occupied_fraction=len(state.cells) / state.total_cells,
+                 budget_fraction=state.budget_fraction)
+
+
 def generate_dqn_pos(model, device, budget_fraction, visit_counts, visit_pos,
                      epsilon=0.0, rng=None):
     if not 0 <= epsilon <= 1:
         raise ValueError("epsilon must be between zero and one")
-    observation_vec = build_observation_vector(
-        device, budget_fraction=budget_fraction,
-        visit_counts=visit_counts, visit_pos=visit_pos,
-    )
-    valid_actions = torch.as_tensor(
-        (visit_counts > 0).flatten(), dtype=torch.bool, device=device,
-    )
-    if not valid_actions.any().item():
-        raise ValueError("Cannot select a restart from an empty archive")
-
+    state = build_candidate_state(visit_counts, visit_pos, budget_fraction)
     rng = random if rng is None else rng
     if epsilon > 0 and rng.random() < epsilon:
-        action = rng.choice(np.flatnonzero(visit_counts.flatten() > 0).tolist())
+        action = rng.randrange(len(state.cells))
     else:
         with torch.no_grad():
-            q_values = model(observation_vec).squeeze(0)
-            masked_q_values = q_values.masked_fill(~valid_actions, float("-inf"))
-            action = masked_q_values.argmax().item()
-
-    row, col = divmod(action, GRID_SIZE)
-    restart_position = visit_pos[row, col].copy()
-    return restart_position, action, observation_vec
+            action = score_state(model, state, device).argmax().item()
+    # Action is a row in THIS state's candidate list, not a flattened global cell ID.
+    return visit_pos[state.cells[action]].copy(), action, state
 
 
 def run_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None):
@@ -102,10 +102,7 @@ def run_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None
         steps_used += n_steps
         remaining_fraction = (total_budget - steps_used) / total_budget
         done = steps_used >= total_budget
-        next_observation = build_observation_vector(
-            device, budget_fraction=remaining_fraction,
-            visit_counts=visit_counts, visit_pos=visit_pos,
-        )
+        next_observation = build_candidate_state(visit_counts, visit_pos, remaining_fraction)
         transitions.append((observation, action, reward, next_observation, done))
 
     assert steps_used == total_budget
@@ -115,33 +112,21 @@ def run_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None
 
 def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0,
                    diagnostics=None):
+    # Candidate counts vary between states: score each archive separately so pooling
+    # never mixes different campaigns or includes padded candidates.
     batch = Transition(*zip(*batch))
-    states = torch.cat(batch.state).to(device)
-    actions = torch.tensor(batch.action, dtype=torch.long, device=device).unsqueeze(1)
     rewards = torch.tensor(batch.reward, dtype=torch.float32, device=device)
-    next_states = torch.cat(batch.next_state).to(device)
     done = torch.tensor(batch.done, dtype=torch.bool, device=device)
-
-    # Gather only the prediction for the action actually taken in each transition.
-    predictions = model(states).gather(1, actions).squeeze(1)
+    predictions = torch.stack([
+        score_state(model, state, device)[action]
+        for state, action in zip(batch.state, batch.action)
+    ])
     with torch.no_grad():
         future_values = torch.zeros_like(rewards)
-        nonterminal = ~done
-        if gamma != 0 and nonterminal.any().item():
-            next_q = target_model(next_states[nonterminal])
-            n_cells = GRID_SIZE ** 2
-            valid_next = next_states[nonterminal, n_cells:2 * n_cells].bool()
-            if not valid_next.any(dim=1).all().item():
-                raise ValueError("Nonterminal next states must have valid restart cells")
-            online_next_q = model(next_states[nonterminal])
-            next_actions = online_next_q.masked_fill(
-                ~valid_next, float("-inf")
-            ).argmax(dim=1, keepdim=True)
-            # next_q already contains predictions from target_model.
-            future_values[nonterminal] = next_q.gather(
-                 1, next_actions
-            ).squeeze(1)
-        # Terminal transitions retain zero future value, avoiding any bootstrap.
+        for i, (state, terminal) in enumerate(zip(batch.next_state, batch.done)):
+            if not terminal and gamma != 0:
+                next_action = score_state(model, state, device).argmax()
+                future_values[i] = score_state(target_model, state, device)[next_action]
         targets = rewards + gamma * future_values
 
     loss = torch.nn.functional.smooth_l1_loss(predictions, targets)
@@ -149,7 +134,7 @@ def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0,
         raise FloatingPointError("Nonfinite DQN loss")
     if diagnostics is not None:
         with torch.no_grad():
-            bound = GRID_SIZE ** 2 - states[:, GRID_SIZE ** 2:2 * GRID_SIZE ** 2].sum(1)
+            bound = predictions.new_tensor([state.total_cells - len(state.cells) for state in batch.state])
             diagnostics.update(
                 q_mean=predictions.mean().item(), q_min=predictions.min().item(),
                 q_max=predictions.max().item(), target_mean=targets.mean().item(),
@@ -193,12 +178,12 @@ def landscape_schedule(records, num_episodes, seed):
     return schedule
 
 
-def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
+def train(num_episodes=100, seed=42, output_root="runs/candidate_training", device=None, *,
           learning_rate=3e-4, epsilon_start=1.0, epsilon_end=0.1,
-          decay_episodes=10, updates_per_episode=1, run_name=None,
-          validation_seed=2000, validation_runs=100, gamma=1.0,
-          target_update_interval=5, hidden_size=128, balanced_replay=False,
-          warmup_episodes=0, validation_episodes=(), initial_checkpoint=None,
+          decay_episodes=80, updates_per_episode=4, run_name=None,
+          validation_seed=1000000, validation_runs=10, gamma=1.0,
+          target_update_interval=50, hidden_size=32, balanced_replay=True,
+          warmup_episodes=16, validation_episodes=(), initial_checkpoint=None,
           training_landscapes=None, validation_landscapes=None):
     if not isinstance(num_episodes, int) or num_episodes < 1:
         raise ValueError("num_episodes must be a positive integer")
@@ -247,12 +232,13 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     torch.manual_seed(seed)
     random.seed(seed)
 
-    model_kwargs = dict(n_observations=4 * GRID_SIZE ** 2 + 1,
-                        n_actions=GRID_SIZE ** 2, hidden_size=hidden_size)
-    model = DQN(**model_kwargs).to(device)
+    model_kwargs = dict(n_observations=6, hidden_size=hidden_size)
+    model = CandidateDQN(**model_kwargs).to(device)
     if initial_checkpoint is not None:
         initial_checkpoint = Path(initial_checkpoint).resolve()
         checkpoint = torch.load(initial_checkpoint, map_location=device, weights_only=True)
+        if checkpoint.get('model_type') != 'candidate_dqn_v1':
+            raise ValueError('Initial checkpoint must be a candidate DQN; fixed-grid weights are incompatible')
         if checkpoint['model_kwargs'] != model_kwargs:
             raise ValueError('Initial checkpoint architecture does not match training')
         model.load_state_dict(checkpoint['model_state_dict'], strict=True)
@@ -260,7 +246,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
             raise ValueError('Initial checkpoint contains nonfinite weights')
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
-    target_model = DQN(**model_kwargs).to(device)
+    target_model = CandidateDQN(**model_kwargs).to(device)
     target_model.load_state_dict(model.state_dict())
     target_model.eval()
     target_model.requires_grad_(False)
@@ -271,7 +257,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     output_root = Path(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
     if run_name is None:
-        run_dir = Path(mkdtemp(prefix=f"dqn_seed{seed}_", dir=output_root))
+        run_dir = Path(mkdtemp(prefix=f"candidate_seed{seed}_", dir=output_root))
     else:
         run_dir = output_root / run_name
         run_dir.mkdir()  # Refuse to overwrite an existing experiment.
@@ -280,7 +266,10 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
         epsilon_start=epsilon_start, epsilon_end=epsilon_end,
         decay_episodes=decay_episodes, updates_per_episode=updates_per_episode,
         batch_size=batch_size, target_update_interval=target_update_interval,
-        algorithm="Double DQN", balanced_replay=balanced_replay, warmup_episodes=warmup_episodes,
+        model_type="candidate_dqn_v1", algorithm="Double DQN",
+        observation="Six candidate descriptors, mean-pooled archive, occupancy and remaining budget",
+        replay_action="Index into the saved state candidate list",
+        balanced_replay=balanced_replay, warmup_episodes=warmup_episodes,
         validation_episodes=list(validation_episodes),
         validation_seed=validation_seed, validation_runs=validation_runs,
         device=str(device), torch_threads=torch.get_num_threads(),
@@ -308,7 +297,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     source_root = Path(__file__).resolve().parents[1]
     training_config["source_sha256"] = {
         str(path.relative_to(source_root)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(source_root.rglob("*.py"))
+        for path in sorted(source_root.rglob("*.py")) if "old_artifacts" not in path.parts
     }
     (run_dir / "config.json").write_text(json.dumps(training_config, indent=2) + "\n")
     print(f"Training outputs: {run_dir.resolve()}", flush=True)
@@ -352,8 +341,10 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
                 memory.push(*transition)
                 if episode < warmup_episodes:
                     state, action, reward, next_state, done = transition
-                    warmup_digest.update(state.detach().cpu().numpy().tobytes())
-                    warmup_digest.update(next_state.detach().cpu().numpy().tobytes())
+                    for snapshot in (state, next_state):
+                        warmup_digest.update(snapshot.features.numpy().tobytes())
+                        warmup_digest.update(np.asarray(snapshot.cells, dtype=np.int64).tobytes())
+                        warmup_digest.update(np.array([snapshot.budget_fraction, snapshot.total_cells]).tobytes())
                     warmup_digest.update(np.array([action, reward, done], dtype=np.int64).tobytes())
             if episode + 1 == warmup_episodes:
                 training_config["warmup_replay_sha256"] = warmup_digest.hexdigest()
@@ -399,6 +390,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
             # Write separately so an interrupted save leaves the previous checkpoint intact.
             temporary_path = run_dir / "checkpoint.tmp"
             torch.save({
+                "model_type": "candidate_dqn_v1",
                 "model_state_dict": model.state_dict(), "model_kwargs": model_kwargs,
                 "episode": episode + 1, "seed": seed,
                 "episode_seed": episode_seed, "optimizer_updates": updates,
@@ -459,13 +451,14 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
                    total_seconds=perf_counter() - started)
     (run_dir / "timing.json").write_text(json.dumps(timings, indent=2) + "\n")
 
+    (run_dir / "COMPLETE").write_text("Candidate training and before/after validation completed.\n")
     print(f"Before training: {before_cells.mean():.1f} cells")
     print(f"After training:  {after_cells.mean():.1f} cells")
     print(f"Mean change:     {differences.mean():+.1f} cells")
     return run_dir
 
 
-def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
+def evaluate_policy(model, device, base_seed=1000000, num_runs=10, *,
                     output_path=None, q_path=None, gamma=1.0,
                     dynamics=None, timings=None, landscapes=None):
     if type(num_runs) is not int or num_runs < 1:
@@ -477,6 +470,7 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
         campaigns = [(r['campaign_seed_base'] + 10*i, Landscape(r),
                       dict(landscape=r['id'], family=r['family']))
                      for r in landscapes for i in range(num_runs)]
+    was_training = model.training
     model.eval()
     results = []
     q_rows = []
@@ -487,10 +481,8 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
         )
         if q_path is not None:
             with torch.no_grad():
-                states = torch.cat([item[0] for item in transitions])
-                actions = torch.tensor([item[1] for item in transitions], device=device)
-                q_values = model(states).gather(1, actions[:, None]).squeeze(1).cpu().tolist()
-                occupied = states[:, GRID_SIZE ** 2:2 * GRID_SIZE ** 2].sum(1).cpu().tolist()
+                q_values = [score_state(model, item[0], device)[item[1]].item() for item in transitions]
+                occupied = [len(item[0].cells) for item in transitions]
             returns = np.cumsum([item[2] for item in transitions][::-1])[::-1]
             discounted_returns = []
             value = 0.0
@@ -503,8 +495,9 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
                 q_rows.append(dict(
                     **metadata,
                     seed=episode_seed, decision=decision, action=transition[1],
-                    occupied_cells=int(cells), remaining_cells=GRID_SIZE ** 2 - int(cells),
-                    q_value=q_value, bound_excess=q_value - (GRID_SIZE ** 2 - cells),
+                    cell=json.dumps(transition[0].cells[transition[1]]),
+                    occupied_cells=int(cells), remaining_cells=transition[0].total_cells - int(cells),
+                    q_value=q_value, bound_excess=q_value - (transition[0].total_cells - cells),
                     reward=transition[2], realized_return=int(realized_return),
                     discounted_return=discounted_returns[decision],
                     done=transition[4], prediction_error=q_value - discounted_returns[decision],
@@ -531,22 +524,28 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
             writer.writeheader()
             writer.writerows(q_rows)
 
+    model.train(was_training)
     return results
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Train the restart DQN and evaluate it.")
+    parser = argparse.ArgumentParser(description="Train the candidate restart DQN and evaluate it.")
+    parser.add_argument("--num-episodes", type=int, default=100)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--validation-runs", type=int, default=10)
+    parser.add_argument("--validation-seed", type=int, default=1000000)
+    parser.add_argument("--initial-checkpoint", type=Path)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--epsilon-start", type=float, default=1.0)
     parser.add_argument("--epsilon-end", type=float, default=0.1)
-    parser.add_argument("--decay-episodes", type=int, default=10)
-    parser.add_argument("--updates-per-episode", type=int, default=1)
+    parser.add_argument("--decay-episodes", type=int, default=80)
+    parser.add_argument("--updates-per-episode", type=int, default=4)
     parser.add_argument("--gamma", type=float, default=1.0)
-    parser.add_argument("--target-update-interval", type=int, default=5)
-    parser.add_argument("--hidden-size", type=int, default=128)
-    parser.add_argument("--balanced-replay", action="store_true")
-    parser.add_argument("--warmup-episodes", type=int, default=0)
-    parser.add_argument("--output-root", default="runs")
+    parser.add_argument("--target-update-interval", type=int, default=50)
+    parser.add_argument("--hidden-size", type=int, default=32)
+    parser.add_argument("--balanced-replay", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--warmup-episodes", type=int, default=16)
+    parser.add_argument("--output-root", default="runs/candidate_training")
     parser.add_argument("--run-name")
     parser.add_argument("--device")
     parser.add_argument("--torch-threads", type=int, default=1)

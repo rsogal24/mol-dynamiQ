@@ -12,10 +12,10 @@ import numpy as np
 import torch
 
 from environments.landscapes_2d.samples import ROOT, load_split
-from model.evaluate_landscapes import load_model, write_json
-from model.training import train, evaluate_policy
+from model.old_artifacts.evaluate_landscapes import load_model, write_json
+from model.old_artifacts.training import train, evaluate_policy
 
-PROJECT = Path(__file__).resolve().parents[2]
+PROJECT = Path(__file__).resolve().parents[3]
 DEFAULT_CHECKPOINT = PROJECT / 'runs/mps_long_training/dqn_seed40042_krby1kp3/checkpoint.pt'
 
 

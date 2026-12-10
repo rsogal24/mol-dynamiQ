@@ -9,8 +9,8 @@ import numpy as np
 import torch
 
 from environments.landscapes_2d.samples import load_split
-from model.model import DQN
-from model import training, mixed_landscapes as mixed
+from model.old_artifacts.model import DQN
+from model.old_artifacts import training, mixed_landscapes as mixed
 
 
 def cheap_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None):

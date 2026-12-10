@@ -9,8 +9,8 @@ from tempfile import mkdtemp
 import torch
 
 from environments.landscapes_2d.samples import ROOT, SIMULATION, load_holdout
-from model.evaluate_landscapes import load_model, write_json
-from model.mixed_landscapes import PROJECT, evaluate_test
+from model.old_artifacts.evaluate_landscapes import load_model, write_json
+from model.old_artifacts.mixed_landscapes import PROJECT, evaluate_test
 
 
 def latest_selected_checkpoint(root):
@@ -32,7 +32,7 @@ def main(checkpoint=None):
     checkpoint = (Path(checkpoint) if checkpoint else
                   latest_selected_checkpoint(PROJECT/'runs/mixed_landscapes')).resolve()
     _, saved = load_model(checkpoint)
-    holdout_path = ROOT/'env_6/instances.json'
+    holdout_path = ROOT/'env_6_holdout/instances.json'
     digest = hashlib.sha256(holdout_path.read_bytes()).hexdigest()
     expected = json.loads((ROOT/'datasets/checksums_v1.json').read_text())['env_6/instances.json']
     if digest != expected:

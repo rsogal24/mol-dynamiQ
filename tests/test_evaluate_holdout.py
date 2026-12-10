@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from model import evaluate_holdout as holdout
+from model.old_artifacts import evaluate_holdout as holdout
 
 
 class HoldoutTest(unittest.TestCase):

@@ -7,7 +7,7 @@ import numpy as np
 from environments.landscapes_2d.samples import ROOT as ENV_ROOT, load_split
 from environments.landscapes_2d.heuristics import METHODS
 from environments.landscapes_2d.env_6.benchmark import write_csv
-from model.mixed_landscapes import PROJECT
+from model.old_artifacts.mixed_landscapes import PROJECT
 
 ROOT = Path(__file__).resolve().parent
 DQN = PROJECT/'runs/mixed_landscapes/seed40042_cyyxqyf_'

@@ -33,7 +33,7 @@ def write_rows(path, rows):
 
 
 def saved_dqns():
-    from model.evaluate_landscapes import load_model
+    from model.old_artifacts.evaluate_landscapes import load_model
     rows, sources = [], []
     seeds = list(range(1000000, 1001000, 10))
     for directory in DQN_RUNS:

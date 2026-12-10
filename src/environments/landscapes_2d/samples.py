@@ -19,7 +19,7 @@ def load_split(split):
 
 
 def load_holdout():
-    return json.loads((ROOT/'env_6/instances.json').read_text())['instances']
+    return json.loads((ROOT/'env_6_holdout/instances.json').read_text())['instances']
 
 
 class Landscape:

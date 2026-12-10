@@ -1,10 +1,10 @@
-"""MPS learning-duration diagnostics; run with python -m model.long_run."""
+"""MPS learning-duration diagnostics; run with python -m model.old_artifacts.long_run."""
 import argparse
 import csv
 
 import torch
 
-from model.training import train
+from model.old_artifacts.training import train
 
 
 def summarize(run_dir):

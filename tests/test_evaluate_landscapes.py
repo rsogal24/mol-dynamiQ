@@ -9,9 +9,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from model import training
-from model.evaluate_landscapes import latest_checkpoint, run_evaluation
-from model.model import DQN
+from model.old_artifacts import training
+from model.old_artifacts.evaluate_landscapes import latest_checkpoint, run_evaluation
+from model.old_artifacts.model import DQN
 
 
 class LandscapeEvaluationTest(unittest.TestCase):
@@ -55,8 +55,8 @@ class LandscapeEvaluationTest(unittest.TestCase):
             checkpoint = root / 'checkpoint.pt'
             checkpoint.write_bytes(b'test checkpoint')
             metadata = dict(seed=40042, episode=1016, training_config={})
-            with patch('model.evaluate_landscapes.load_model', return_value=(None, metadata)), \
-                    patch('model.evaluate_landscapes.subprocess.run', return_value=SimpleNamespace(returncode=1)), \
+            with patch('model.old_artifacts.evaluate_landscapes.load_model', return_value=(None, metadata)), \
+                    patch('model.old_artifacts.evaluate_landscapes.subprocess.run', return_value=SimpleNamespace(returncode=1)), \
                     self.assertRaisesRegex(RuntimeError, 'incomplete'):
                 run_evaluation(checkpoint, output_root=root, landscapes=['env_5'], num_runs=1)
             suite, = root.glob('landscape_evaluation_*')

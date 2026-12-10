@@ -14,4 +14,5 @@ include = ["environments*", "model*"]
 
 [tool.setuptools.package-data]
 "environments.landscapes_2d" = ["datasets/*.json"]
-"environments.landscapes_2d.env_6" = ["instances.json"]
+"environments.landscapes_2d.env_6_holdout" = ["instances.json"]
+"model.old_artifacts" = ["*.json", "*.zip", "*.md"]

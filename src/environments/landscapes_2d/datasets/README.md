@@ -19,7 +19,7 @@ The high-barrier double well is a parameter variant of the double-well family. T
 
 ## Generation and separation
 
-`splits_v1.json` freezes the 60/20/20 split, parameters, IDs, and campaign seed bases. `../env_6/instances.json` freezes the additional family holdout. `checksums_v1.json` identifies both files by SHA-256. Generation uses NumPy seed 20261209; the holdout uses 20261210. Assignment precedes simulation and does not depend on coverage scores.
+`splits_v1.json` freezes the 60/20/20 split, parameters, IDs, and campaign seed bases. `../env_6_holdout/instances.json` freezes the additional family holdout. `checksums_v1.json` identifies both files by SHA-256. Generation uses NumPy seed 20261209; the holdout uses 20261210. Assignment precedes simulation and does not depend on coverage scores.
 
 Every family is sampled across these ranges:
 
@@ -69,7 +69,7 @@ From a Terminal on the Mac:
 
 ```sh
 cd /Users/rithiksogal/dyn-rl
-./dyn-rl/bin/python -m model.mixed_landscapes
+./dyn-rl/bin/python -m model.old_artifacts.mixed_landscapes
 ```
 
 The launcher requires MPS and stops if unavailable. Neural-network operations use MPS; NumPy Langevin integration remains on CPU, with one sequential training loop. It continues the saved seed-40042 checkpoint at episode 1016 (`runs/mps_long_training/dqn_seed40042_krby1kp3/checkpoint.pt`). It retains the learned network weights and starts a fresh optimizer and replay buffer. `--checkpoint PATH` selects another compatible starting checkpoint; `--seed` controls training order and replay randomness.
@@ -112,7 +112,7 @@ The archive stores the **first observed position per cell** and cumulative visit
 Run from the repository root:
 
 ```sh
-python -m environments.landscapes_2d.env_6.benchmark --workers 8 --runs-per-instance 20
+python -m environments.landscapes_2d.env_6_holdout.benchmark --workers 8 --runs-per-instance 20
 ```
 
 Each instance is assigned to one worker job. All its methods use the same 20 campaign seeds. The complete run contains 2,000 campaigns and 200 million integration steps. This is CPU simulation; no GPU or learned checkpoint is used.
@@ -127,7 +127,7 @@ The methods mirror the existing notebook rules:
 
 Every restart uses an archived position. None jumps directly to an unvisited cell or observes the energy landscape. The frontier rule adds the baseline specified in the original research plan.
 
-Each execution creates a unique `env_6/benchmarks/heuristics_*` directory containing:
+Each execution creates a unique `env_6_holdout/benchmarks/heuristics_*` directory containing:
 
 - `plan.json`: parameters, seed rules, budgets, source hashes, and failure policy.
 - Per-instance `scores.csv`: individual outcomes, coverage progression, simulation time, selection time, and campaign wall time.
@@ -137,22 +137,22 @@ Each execution creates a unique `env_6/benchmarks/heuristics_*` directory contai
 
 A failed instance retains partial data and an error log. The benchmark fails explicitly; it does not discard failed seeds or replace them with easier runs. Wall times include worker contention and should not be treated as isolated latency measurements. Training cost is absent because this benchmark does not train; policy-selection timing is separate from simulation timing.
 
-Open `../env_6/sampling baselines.ipynb` after completion. It loads the most recent complete full-family benchmark and writes figures to `env_6/figs/<benchmark-name>/`, including the reference landscape/trajectory, visitation heatmaps, coverage curves, and boxplots. Each boxplot dot is a **landscape's mean across seeds**, not an independent trajectory sample pooled across landscapes.
+Open `../env_6_holdout/sampling baselines.ipynb` after completion. It loads the most recent complete full-family benchmark and writes figures to `env_6_holdout/figs/<benchmark-name>/`, including the reference landscape/trajectory, visitation heatmaps, coverage curves, and boxplots. Each boxplot dot is a **landscape's mean across seeds**, not an independent trajectory sample pooled across landscapes.
 
 The completed frozen DQN comparison uses these exact instance IDs, campaign seeds, budgets, and archive rules. Its analysis accounts for repeated campaigns within landscapes and the three models sharing the same evaluation data. The primary tests use 20 paired landscape means per set, with Holm correction across ten comparisons, and crossed model/landscape bootstrap sensitivity checks. Do not use these observed rankings to tune the model and still describe the same holdout as untouched; future outcome-informed development needs a new final evaluation set.
 
-After freezing the model, run `./dyn-rl/bin/python -m model.evaluate_holdout` from the repository root in your Mac's Terminal. It uses MPS for inference and CPU for simulation, evaluating all 20 env_6 instances × 20 seeds at the same budget as the saved heuristics. By default it loads the validation-selected checkpoint from the latest **completed** mixed-landscape run and verifies its selection checksum; `--checkpoint PATH` explicitly chooses another frozen checkpoint. It performs no training or checkpoint selection. Outputs go to a new `runs/env_6_holdout/mps_*` directory, reusing the `test.csv`, `test_q.csv`, `test_instances.csv`, `test_summary.json`, and `test_timing.json` formats, with a checkpoint copy, manifest, and completion marker. Run it only once model choices are finalized; subsequent tuning would make these holdout results exploratory.
+After freezing the model, run `./dyn-rl/bin/python -m model.old_artifacts.evaluate_holdout` from the repository root in your Mac's Terminal. It uses MPS for inference and CPU for simulation, evaluating all 20 env_6 instances × 20 seeds at the same budget as the saved heuristics. By default it loads the validation-selected checkpoint from the latest **completed** mixed-landscape run and verifies its selection checksum; `--checkpoint PATH` explicitly chooses another frozen checkpoint. It performs no training or checkpoint selection. Outputs go to a new `runs/env_6_holdout/mps_*` directory, reusing the `test.csv`, `test_q.csv`, `test_instances.csv`, `test_summary.json`, and `test_timing.json` formats, with a checkpoint copy, manifest, and completion marker. Run it only once model choices are finalized; subsequent tuning would make these holdout results exploratory.
 
 ## Fixed-protocol replication
 
-Run `./dyn-rl/bin/python -m model.replicate_mixed` in your Mac's Terminal. It checks the dataset and training-source hashes against the completed seed-40042 run, then repeats the same protocol sequentially from the earlier seed-42 and seed-20042 checkpoints. Each replicate selects its checkpoint using validation, evaluates the ordinary test split, and passes that exact selected checkpoint to the env_6 evaluator. It does not select a winning training seed or tune settings from the test results.
+Run `./dyn-rl/bin/python -m model.old_artifacts.replicate_mixed` in your Mac's Terminal. It checks the dataset and training-source hashes against the completed seed-40042 run, then repeats the same protocol sequentially from the earlier seed-42 and seed-20042 checkpoints. Each replicate selects its checkpoint using validation, evaluates the ordinary test split, and passes that exact selected checkpoint to the env_6 evaluator. It does not select a winning training seed or tune settings from the test results.
 
 The launcher records paths and summaries under `runs/mixed_replication/seeds42_20042_*`. Its `summary.csv` includes all three models, including the existing seed-40042 result; `aggregate.json` reports the mean and SD of model-level scores. These are descriptive summaries of three trained models sharing the same landscapes and evaluation seeds, not 60 independent landscapes. If interrupted, completed stages remain saved in `runs.json`; automatic resume is not implemented.
 
 The ordinary test-split heuristic comparison reuses the same worker and policy helpers:
 
 ```sh
-./dyn-rl/bin/python -m environments.landscapes_2d.env_6.benchmark --split test --workers 8 --runs-per-instance 20
+./dyn-rl/bin/python -m environments.landscapes_2d.env_6_holdout.benchmark --split test --workers 8 --runs-per-instance 20
 ```
 
 Despite the shared module's location in env_6, `--split test` loads only the 20 ordinary test landscapes. It runs all five methods on their exact test campaign seeds and budgets, and saves results under `datasets/benchmarks/test/heuristics_*`. This comparison is a final evaluation, not a way to adjust training or validate the test set itself.
@@ -160,3 +160,5 @@ Despite the shared module's location in env_6, `--split test` loads only the 20 
 ## Reproducibility checks
 
 `python -m unittest discover -s tests -v` checks regeneration, split separation, checksums, gradients, unchanged default dynamics, policy eligibility, frontier behavior, and campaign accounting. The generator refuses to overwrite existing v1 manifests. Any deliberate distribution change requires a new dataset version and explicit provenance.
+
+The commands above reproduce the archived fixed-grid model. Active `model.training` now uses the candidate model; the reported dataset results do not describe that new architecture. The frozen checksum manifest retains its historical `env_6/instances.json` key; the file now resides in `env_6_holdout/`.

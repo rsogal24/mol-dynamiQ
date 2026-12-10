@@ -16,10 +16,10 @@ class SampleTest(unittest.TestCase):
     def test_frozen_generation_and_split_isolation(self):
         generated,held=generate()
         self.assertEqual(generated,json.loads((ROOT/'datasets/splits_v1.json').read_text()))
-        self.assertEqual(held,json.loads((ROOT/'env_6/instances.json').read_text()))
+        self.assertEqual(held,json.loads((ROOT/'env_6_holdout/instances.json').read_text()))
         checks=json.loads((ROOT/'datasets/checksums_v1.json').read_text())
         for name,digest in checks.items():
-            self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),digest)
+            self.assertEqual(hashlib.sha256((ROOT/name.replace('env_6/', 'env_6_holdout/')).read_bytes()).hexdigest(),digest)
         all_records=[]
         for split,count in [('train',60),('validation',20),('test',20)]:
             records=load_split(split)

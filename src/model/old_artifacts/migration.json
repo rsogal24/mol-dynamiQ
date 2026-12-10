@@ -1,0 +1,41 @@
+{
+  "files": {
+    "model/model.py": {
+      "original_sha256": "24e50690a2be4a04131caa2692788c09e9481aee6238c5a9303d7cfc9bca8b72",
+      "archived_sha256": "24e50690a2be4a04131caa2692788c09e9481aee6238c5a9303d7cfc9bca8b72"
+    },
+    "model/training.py": {
+      "original_sha256": "31e632dc5b5fcc00e0add5f35c6a0a66e71cf8efc7aaacafb90ae89eb8f36be4",
+      "archived_sha256": "c4b60fe4b67d5ca05efb54c54645322a3090ab210f469e1eb82cc95d8e6c7a32"
+    },
+    "model/data_prep.py": {
+      "original_sha256": "cf136845e396603691d80f1b092c912cd8aa305f7a20343512aa2e5e339bcb06",
+      "archived_sha256": "cf136845e396603691d80f1b092c912cd8aa305f7a20343512aa2e5e339bcb06"
+    },
+    "model/long_run.py": {
+      "original_sha256": "13dc509b0cdbdb3ff324c555a1c4cb520bfd770e80715ff0e3d0f367eec5c6f5",
+      "archived_sha256": "14064b01e6ecb5b0a0cec2629c1b67f9934d5d86dad749a289ab492e6ac7f174"
+    },
+    "model/mixed_landscapes.py": {
+      "original_sha256": "4470a8e2ebbcbfee7ee1961d77700be1c16dd4b1371dcb852ad3bd8070a49c16",
+      "archived_sha256": "324442ec5d4eee324f1274149a463246c4a5e0cf9a61157e631b7c2ae80b0c1c"
+    },
+    "model/evaluate_holdout.py": {
+      "original_sha256": "ad221e107b1496a322165bf2ce3f38a9c224315eb74af4cf075627477c606875",
+      "archived_sha256": "16f5af292a1b2e378881587799cfa57186d5b9a938531e071629ec96b4443a6f"
+    },
+    "model/evaluate_landscapes.py": {
+      "original_sha256": "76a6b120c2c8ef4ddaf6d555897e71c20dbcbc313cc1698f610aaf553b5bf0f9",
+      "archived_sha256": "0e64c44834dc9fa813afbc6fab715a0e0bf7072730a0b80b97fd54660a0c79d9"
+    },
+    "model/replicate_mixed.py": {
+      "original_sha256": "e2387f151cc44d0aa0bd6e63158cd9a6de06ecdc52e40d64054cf6cd169ccb69",
+      "archived_sha256": "f6a099c4b249835241216b83ef3d98a3bcfbf21f5fbdbb325d8e86fe572d503a"
+    },
+    "model/compare_runs.py": {
+      "original_sha256": "1cc5c55406207359f3eec1261a7f14ce5d77d8e3a040f6f6909fdfde577b88bd",
+      "archived_sha256": "c7d9dd8e0feeaf9efcc5353d57c2fae01075cefc0240af178ee32cb4afdd31ed"
+    }
+  },
+  "note": "original_sources.zip preserves exact pre-migration bytes; Python modules have namespace and repository-root adjustments. Holdout launcher follows the existing env_6_holdout folder rename; replication guard resolves relocated model hashes through this manifest."
+}

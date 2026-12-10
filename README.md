@@ -1,5 +1,8 @@
 # mol-dynamiQ
 
+
+**Development update:** the active model is now a candidate-scoring DQN, trained from scratch. The published results below belong to the previous fixed-grid DQN, preserved in [`src/model/old_artifacts`](src/model/old_artifacts/README.md). Candidate-model performance has not yet been established; old checkpoints are incompatible with the new architecture.
+
 **Learning where to restart a simulation under a fixed exploration budget.**
 
 mol-dynamiQ investigates whether a learned restart policy can discover more regions of a conformational energy landscape than conventional sampling rules. A Double Deep Q-Network (Double DQN) observes visited locations, visitation counts, and remaining budget, selects an archived configuration, and receives reward for newly discovered grid cells. It does not alter the forces or jump directly into unvisited regions.
@@ -198,7 +201,7 @@ flowchart TD
     G -- No --> H["Final coverage and campaign record"]
 ```
 
-### Observation and action spaces
+### Fixed-grid observation and action spaces used for the reported results
 
 | Observation block | Features | Encoding |
 |---|---:|---|
@@ -251,15 +254,37 @@ Smooth L1 loss compares this target with the online prediction for the action ta
 | Selection | Highest mean validation coverage; earliest checkpoint on ties |
 | Test and family holdout | Selected checkpoint only; 20 landscapes × 20 seeds each; no updates |
 
-The original env_1 pretraining used 16 random warm-up campaigns and 1,000 learning campaigns. These pretrained models are starting points, not models chosen using the new test scores. Generic `model.training` defaults are a smaller development demonstration and differ from the fixed protocol above.
+The original env_1 pretraining used 16 random warm-up campaigns and 1,000 learning campaigns. These pretrained models are starting points, not models chosen using the new test scores. The archived launchers retain this protocol. Active `model.training` now trains the candidate architecture described below.
 
 ### What the Q-value diagnostics established
 
 Early short runs showed little or negative before/after improvement and, in some configurations, growing prediction errors. More optimizer updates alone sometimes improved coverage while Q errors worsened. Coverage and value calibration therefore need separate monitoring; loss by itself is not an exploration-performance metric.
 
-The current implementation uses Double DQN, terminal-balanced replay, periodic target copies, and longer training. Diagnostics include terminal prediction MAE, predicted versus observed return, and violations of the remaining-unvisited-cell bound. For nonnegative novelty rewards and $\gamma\leq1$, the true remaining return cannot exceed the number of cells not yet visited. Staying below that loose bound does not prove accurate Q estimates or eliminate all overestimation.
+The reported fixed-grid experiments used Double DQN, terminal-balanced replay, periodic target copies, and longer training. Diagnostics include terminal prediction MAE, predicted versus observed return, and violations of the remaining-unvisited-cell bound. For nonnegative novelty rewards and $\gamma\leq1$, the true remaining return cannot exceed the number of cells not yet visited. Staying below that loose bound does not prove accurate Q estimates or eliminate all overestimation.
 
 In the earlier 1,000-learning-campaign env_1 runs, the three models reached validation means of 30.42, 30.36, and 30.37 cells, with terminal MAE approximately 0.91, 0.75, and 0.69 and no recorded Q-bound violations. Those are development diagnostics on one landscape, not the evidence for cross-landscape generalization. The main results above evaluate the subsequently selected mixed-landscape models.
+
+## Candidate model: current development
+
+The active model scores only occupied archive cells. For an archive with `N` candidates, it accepts an `[N, 6]` feature tensor and returns `[N]` Q-values. A shared encoder means its parameter count does not depend on the number of candidates.
+
+The six descriptors are normalized log visit count, nearest-neighbor distance, mean distance to up to four nearest neighbors, those neighbors' mean normalized log count, mean distance to every other candidate, and the available neighbor count divided by four. Self-distances are excluded. A single-candidate archive uses zero for the five neighbor descriptors. Distances use the domain diagonal; count normalization currently assumes the 100,000-step budget.
+
+```mermaid
+flowchart LR
+    F["N candidates × 6 features"] --> E["Shared encoder: 6 → 32 → 32"]
+    E --> P["Mean embedding across the archive"]
+    E --> C["Each candidate embedding + archive mean + occupancy fraction + remaining budget"]
+    P --> C
+    C --> Q["Shared head: 66 → 32 → 1"]
+    Q --> A["Choose candidate; restart from its archived position"]
+```
+
+Both the encoder and Q head learn jointly from the Double DQN loss. Replay stores independent CPU copies of candidate features, context, and the candidate-to-cell mapping. An action indexes its saved candidate list: it is not a global grid-cell ID. Archives are scored separately during a replay update because candidate counts can differ. Every listed action is eligible, so there is no unoccupied-cell mask. Terminal targets contain reward only.
+
+The existing `training.py` handles rollout, replay, target copies, before/after greedy validation, coverage traces, diagnostics, and checkpoint persistence. Default development training uses env_1, fresh weights, 100 campaigns including 16 random warm-up campaigns, four optimizer updates per learning campaign, balanced 32-transition batches, learning rate 0.0003, discount 1, target copies every 50 updates, and epsilon decay over 80 learning campaigns. Validation uses ten distinct seed blocks beginning at 1,000,000. Every run creates its own directory under `runs/candidate_training/` with configuration, metrics, Q diagnostics, validation CSVs, summary, timing, and checkpoint files.
+
+Candidate checkpoints carry `model_type=candidate_dqn_v1`. Fixed-grid weights cannot initialize this model. Loading a compatible candidate checkpoint starts a new optimizer and replay buffer; it is not exact training resumption. The current rollout still uses 2D dynamics and an 8×8 grid. Variable candidate counts do not establish 3D or molecular-system transfer. Compare this architecture with the existing baselines before claiming an improvement.
 
 ## Computational costs and execution
 
@@ -317,42 +342,42 @@ The individual-method walkthroughs remain available, with repeated functions def
 
 ### Training and evaluation commands
 
-Use module execution so package imports resolve. The basic development demonstration is:
+Use module execution so package imports resolve. Start a fresh candidate-model development run on your Mac GPU:
 
 ```sh
-python -m model.training
+python -m model.training --device mps
 ```
 
 The original long env_1 pretraining protocol is:
 
 ```sh
-python -m model.long_run --seeds 42 20042 40042
+python -m model.old_artifacts.long_run --seeds 42 20042 40042
 ```
 
 For mixed-landscape continuation, supply the exact corresponding pretrained checkpoint rather than selecting a model using test performance:
 
 ```sh
-python -m model.mixed_landscapes --seed 40042 --checkpoint /path/to/env1/checkpoint.pt
+python -m model.old_artifacts.mixed_landscapes --seed 40042 --checkpoint /path/to/env1/checkpoint.pt
 ```
 
 This trains on the frozen training split, selects using validation, and evaluates the ordinary test split. Evaluate that same frozen selection separately on env_6:
 
 ```sh
-python -m model.evaluate_holdout --checkpoint /path/to/mixed_run/selected_checkpoint.pt
+python -m model.old_artifacts.evaluate_holdout --checkpoint /path/to/mixed_run/selected_checkpoint.pt
 ```
 
-The long-run, mixed-landscape, holdout, and replication launchers require MPS and stop if it is unavailable; they do not silently start CPU training. `python -m model.replicate_mixed` reproduces the fixed local seed-42/20042 continuation sequence only when its recorded reference run and parent checkpoint paths exist and source hashes match. Fresh installations must explicitly provide compatible checkpoints; the defaults refer to this project's local experiment archive. Automatic exact mid-run resume is not implemented: loading weights into a new run resets optimizer, replay, and schedule.
+The long-run, mixed-landscape, holdout, and replication launchers require MPS and stop if it is unavailable; they do not silently start CPU training. `python -m model.old_artifacts.replicate_mixed` reproduces the fixed local seed-42/20042 continuation sequence only when its recorded reference run and parent checkpoint paths exist and source hashes match. Fresh installations must explicitly provide compatible checkpoints; the defaults refer to this project's local experiment archive. Automatic exact mid-run resume is not implemented: loading weights into a new run resets optimizer, replay, and schedule.
 
 Generate the matched five-method heuristic benchmarks on CPU:
 
 ```sh
-python -m environments.landscapes_2d.env_6.benchmark --split test --workers 4 --runs-per-instance 20
-python -m environments.landscapes_2d.env_6.benchmark --split holdout --workers 4 --runs-per-instance 20
+python -m environments.landscapes_2d.env_6_holdout.benchmark --split test --workers 4 --runs-per-instance 20
+python -m environments.landscapes_2d.env_6_holdout.benchmark --split holdout --workers 4 --runs-per-instance 20
 ```
 
-Despite the module location, `--split test` loads only the ordinary test split. Each instance is one worker job and all five methods share its campaign seeds. Completed benchmarks save counts, coverage progression, timing, manifests, and failure status. The env_6 notebook loads completed benchmarks and generates plots under `env_6/figs/<benchmark-name>/`.
+Despite the module location, `--split test` loads only the ordinary test split. Each instance is one worker job and all five methods share its campaign seeds. Completed benchmarks save counts, coverage progression, timing, manifests, and failure status. The env_6 notebook loads completed benchmarks and generates plots under `env_6_holdout/figs/<benchmark-name>/`.
 
-The older fixed-env_2–env_5 evaluation remains available through `python -m model.evaluate_landscapes --checkpoint PATH --workers 4 --num-runs 100`. It is an exploratory evaluation of four fixed examples, distinct from the frozen sampled-dataset study.
+The older fixed-env_2–env_5 evaluation remains available through `python -m model.old_artifacts.evaluate_landscapes --checkpoint PATH --workers 4 --num-runs 100`. It is an exploratory evaluation of four fixed examples, distinct from the frozen sampled-dataset study.
 
 ### Results and available artifacts
 
@@ -379,7 +404,7 @@ The replicated 2D results justify a 3D proof of concept. They do not show that t
 1. **Generalize the existing helpers.** Positions, trajectories, gradients, grid indexing, representative archives, and observation building need consistent dimension handling. Preserve restart and budget semantics.
 2. **Validate a simple 3D environment.** Start with $U_3(x,y,z)=U_2(x,y)+k_z z^2$ and gradient $(\partial_x U_2,\partial_y U_2,2k_z z)$. This separable extension is an engineering check; then introduce coupling between coordinates for the substantive benchmark.
 3. **Choose grid resolution explicitly and run the baselines.** A $4^3$ grid retains 64 actions but is coarser per axis; $8^3$ preserves eight bins per coordinate and introduces 512 actions. A 3D frontier has six in-domain cardinal neighbors. Compare methods on the same 3D grid and budget, not raw cell totals between dimensions.
-4. **Adapt and train the DQN.** For dimension $d$ and $M$ cells, the current feature design has $(d+2)M+1$ inputs and $M$ outputs. At $d=3$, $M=512$, that means **2,561 inputs and 512 outputs**, versus 257 and 64 now. Training this resized model is a new learning experiment; transferring weights requires a defined mapping and comparison with fresh initialization.
+4. **Train and evaluate the candidate DQN.** First establish its 2D learning behavior from scratch. Then adapt the simulator and descriptors to 3D, keeping the shared encoder and scoring head. The architecture accepts variable candidate counts, but descriptor scaling and geometric information still need validation. Compare transfer from 2D weights with fresh initialization under matched budgets.
 5. **Freeze new splits and evaluate.** Use validation for model choices, keep final 3D test instances separate, retain multiple training seeds, and report failures and costs alongside coverage. Keep the present 2D result fixed.
 
 Grid resolution, noise, timestep, segment length, landscape complexity, representative selection, and observation ablations remain useful sensitivity studies. More landscapes alone will not answer representation or numerical-resolution questions.
@@ -390,20 +415,18 @@ Grid resolution, noise, timestep, segment length, landscape complexity, represen
 src/
   environments/landscapes_2d/
     env_1/ ... env_5/       Fixed toy examples, dynamics, baseline notebooks
-    env_6/                  Curved-channel holdout, benchmark runner, notebook
+    env_6_holdout/          Curved-channel holdout, benchmark runner, notebook
     samples.py              Parameterized landscape families and dataset loaders
     heuristics.py           Shared five-method campaign and restart helpers
     generate_samples.py     Versioned instance generation
     datasets/               Frozen splits, checksums, protocol, benchmark outputs
   model/
-    model.py                DQN, transitions, replay
-    data_prep.py            Observation construction and device selection
-    training.py             Campaigns, Double DQN updates, diagnostics, persistence
-    long_run.py             Original env_1 pretraining protocol
-    mixed_landscapes.py      Mixed training, validation selection, ordinary test
-    evaluate_holdout.py      Frozen selected-model family-holdout evaluation
-    replicate_mixed.py       Fixed local training-seed replication
-    evaluate_landscapes.py   Older fixed-landscape worker-based evaluation
+    model.py                Candidate features, shared encoder, Q head, replay
+    data_prep.py            Device selection
+    training.py             Candidate rollouts, Double DQN updates, validation, outputs
+    old_artifacts/          Fixed-grid model and its training/evaluation workflow
+      original_sources.zip Exact pre-migration model sources
+      migration.json       Original and relocated source hashes
 docs/results/2d_replication/ Versionable statistical report and summary artifacts
 tests/                      Numerical and workflow checks
 runs/                       Local raw experiments and weights; Git-ignored

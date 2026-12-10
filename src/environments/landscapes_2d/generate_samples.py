@@ -76,7 +76,7 @@ def generate():
 
 def main():
     data, held = generate()
-    paths = [ROOT/'datasets/splits_v1.json', ROOT/'env_6/instances.json']
+    paths = [ROOT/'datasets/splits_v1.json', ROOT/'env_6_holdout/instances.json']
     if any(p.exists() for p in paths):
         raise FileExistsError('Frozen v1 files already exist. Create a new dataset version rather than overwriting them.')
     hashes = {}

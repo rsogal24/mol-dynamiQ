@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from model import replicate_mixed as replication
-from environments.landscapes_2d.env_6 import benchmark
+from model.old_artifacts import replicate_mixed as replication
+from environments.landscapes_2d.env_6_holdout import benchmark
 
 
 class ReplicationTest(unittest.TestCase):
