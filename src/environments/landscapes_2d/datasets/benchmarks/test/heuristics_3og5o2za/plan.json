@@ -1,0 +1,365 @@
+{
+  "split": "test",
+  "instances": [
+    {
+      "id": "double_well_024",
+      "family": "double_well",
+      "parameters": {
+        "barrier": 0.7935982226699486,
+        "stiffness": 1.1685822852747128,
+        "spacing": 0.9143774586790016,
+        "angle": 1.5326720414032664,
+        "center_x": -0.11173224777026923,
+        "center_y": -0.0057737580570545455,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30000000
+    },
+    {
+      "id": "double_well_001",
+      "family": "double_well",
+      "parameters": {
+        "barrier": 0.9949579710686335,
+        "stiffness": 1.2174356428638244,
+        "spacing": 1.0222390983276564,
+        "angle": -1.4990016939140813,
+        "center_x": 0.10461539055893077,
+        "center_y": 0.10080294977474019,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30010000
+    },
+    {
+      "id": "double_well_013",
+      "family": "double_well",
+      "parameters": {
+        "barrier": 1.48135277670178,
+        "stiffness": 1.0986920647075675,
+        "spacing": 1.0859329082155746,
+        "angle": 0.9816705835038275,
+        "center_x": -0.03873661615188482,
+        "center_y": -0.0984532748747843,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30020000
+    },
+    {
+      "id": "double_well_010",
+      "family": "double_well",
+      "parameters": {
+        "barrier": 1.6610839071107446,
+        "stiffness": 1.0926097168238031,
+        "spacing": 0.9669572511313468,
+        "angle": 1.3008808924759845,
+        "center_x": 0.009092316159241798,
+        "center_y": 0.14348275488008835,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30030000
+    },
+    {
+      "id": "double_well_009",
+      "family": "double_well",
+      "parameters": {
+        "barrier": 1.1571360269022941,
+        "stiffness": 0.7166757440919912,
+        "spacing": 1.0853858605380542,
+        "angle": 0.4051033325072524,
+        "center_x": -0.0718199666143066,
+        "center_y": 0.014840770679881009,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30040000
+    },
+    {
+      "id": "asymmetric_double_well_005",
+      "family": "asymmetric_double_well",
+      "parameters": {
+        "barrier": 0.7570455763163189,
+        "stiffness": 1.34426588453223,
+        "spacing": 0.901203791226538,
+        "angle": 0.11670568759095461,
+        "center_x": 0.09347526248831124,
+        "center_y": 0.05557393752696146,
+        "tilt": 0.31334526256804573,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30050000
+    },
+    {
+      "id": "asymmetric_double_well_011",
+      "family": "asymmetric_double_well",
+      "parameters": {
+        "barrier": 1.516826627902949,
+        "stiffness": 1.1140019849909175,
+        "spacing": 0.9549550472906108,
+        "angle": -0.07748784540328152,
+        "center_x": 0.07974332138955893,
+        "center_y": -0.08901041917465498,
+        "tilt": -0.4020776676112928,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30060000
+    },
+    {
+      "id": "asymmetric_double_well_003",
+      "family": "asymmetric_double_well",
+      "parameters": {
+        "barrier": 1.5894836850605982,
+        "stiffness": 0.9637451468180372,
+        "spacing": 0.9175390621919461,
+        "angle": 1.0317839534345636,
+        "center_x": 0.0036154578625866127,
+        "center_y": 0.08954764302526515,
+        "tilt": -0.39444400681932074,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30070000
+    },
+    {
+      "id": "asymmetric_double_well_010",
+      "family": "asymmetric_double_well",
+      "parameters": {
+        "barrier": 0.7973968518651924,
+        "stiffness": 0.8416457174842562,
+        "spacing": 0.9571283579048594,
+        "angle": 1.1643941664749038,
+        "center_x": -0.13245250878687845,
+        "center_y": -0.1121405027363689,
+        "tilt": 0.41078045187131834,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30080000
+    },
+    {
+      "id": "asymmetric_double_well_014",
+      "family": "asymmetric_double_well",
+      "parameters": {
+        "barrier": 0.8011603068204332,
+        "stiffness": 1.1835597046537893,
+        "spacing": 0.9775297600022712,
+        "angle": -0.8211959234128979,
+        "center_x": -0.14334676773876492,
+        "center_y": -0.09624132664721287,
+        "tilt": 0.2279355356490296,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30090000
+    },
+    {
+      "id": "four_well_006",
+      "family": "four_well",
+      "parameters": {
+        "barrier": 1.6664096509508006,
+        "stiffness": 0.8765086918063473,
+        "spacing": 0.8651127183134153,
+        "angle": -1.3294214167912997,
+        "center_x": -0.14993950880542273,
+        "center_y": -0.052397326832355186,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30100000
+    },
+    {
+      "id": "four_well_021",
+      "family": "four_well",
+      "parameters": {
+        "barrier": 1.3123133697974851,
+        "stiffness": 0.7207275271812676,
+        "spacing": 0.8635121469928275,
+        "angle": -0.9793495260362377,
+        "center_x": -0.08430427883101657,
+        "center_y": 0.13642529658579802,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30110000
+    },
+    {
+      "id": "four_well_010",
+      "family": "four_well",
+      "parameters": {
+        "barrier": 1.105857664644552,
+        "stiffness": 1.0474641323500828,
+        "spacing": 1.062617659122794,
+        "angle": 1.0018870964747348,
+        "center_x": 0.07355073410958331,
+        "center_y": -0.09033704642180129,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30120000
+    },
+    {
+      "id": "four_well_019",
+      "family": "four_well",
+      "parameters": {
+        "barrier": 1.7415294286800092,
+        "stiffness": 1.0326322003772452,
+        "spacing": 0.8757422419614382,
+        "angle": -1.4793300490029955,
+        "center_x": 0.048801374070418665,
+        "center_y": 0.07256209359773874,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30130000
+    },
+    {
+      "id": "four_well_001",
+      "family": "four_well",
+      "parameters": {
+        "barrier": 1.461986874750166,
+        "stiffness": 0.9544395837187196,
+        "spacing": 0.9041869898484876,
+        "angle": 0.37543239116799204,
+        "center_x": -0.1099179392659249,
+        "center_y": 0.005566802181916619,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30140000
+    },
+    {
+      "id": "unequal_barrier_four_well_006",
+      "family": "unequal_barrier_four_well",
+      "parameters": {
+        "barrier": 0.9681474581242826,
+        "stiffness": 0.9386451149463655,
+        "spacing": 1.0240561452366757,
+        "angle": -0.38170706728823156,
+        "center_x": -0.09975798883685065,
+        "center_y": -0.015078653559087274,
+        "tilt": 0.0,
+        "coupling": -0.23074835660809342,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30150000
+    },
+    {
+      "id": "unequal_barrier_four_well_017",
+      "family": "unequal_barrier_four_well",
+      "parameters": {
+        "barrier": 1.1993226252892297,
+        "stiffness": 1.0968633859605121,
+        "spacing": 1.0539745768297866,
+        "angle": 0.08418429898683767,
+        "center_x": 0.07353720268173783,
+        "center_y": 0.14306644188965503,
+        "tilt": 0.0,
+        "coupling": 0.11425371357784318,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30160000
+    },
+    {
+      "id": "unequal_barrier_four_well_020",
+      "family": "unequal_barrier_four_well",
+      "parameters": {
+        "barrier": 1.5123120949399018,
+        "stiffness": 0.9815379786740783,
+        "spacing": 1.0666220314383483,
+        "angle": -0.5220694731034032,
+        "center_x": -0.031125131252149118,
+        "center_y": 0.10128498498871859,
+        "tilt": 0.0,
+        "coupling": 0.2149517136278508,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30170000
+    },
+    {
+      "id": "unequal_barrier_four_well_001",
+      "family": "unequal_barrier_four_well",
+      "parameters": {
+        "barrier": 1.0315048178089314,
+        "stiffness": 1.0190419235045851,
+        "spacing": 1.001158333711409,
+        "angle": -0.9922757296383716,
+        "center_x": 0.14898262430366155,
+        "center_y": -0.09328785476501762,
+        "tilt": 0.0,
+        "coupling": -0.1935446419769711,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30180000
+    },
+    {
+      "id": "unequal_barrier_four_well_005",
+      "family": "unequal_barrier_four_well",
+      "parameters": {
+        "barrier": 1.198406885620804,
+        "stiffness": 0.6432079189384344,
+        "spacing": 1.0447509806074524,
+        "angle": 1.018425361124158,
+        "center_x": 0.14014843401845667,
+        "center_y": -0.14332900349527675,
+        "tilt": 0.0,
+        "coupling": -0.2162173819543161,
+        "curvature": 0.0
+      },
+      "campaign_seed_base": 30190000
+    }
+  ],
+  "methods": [
+    "continuous",
+    "random_restart",
+    "least_visited",
+    "inverse_count",
+    "frontier"
+  ],
+  "runs_per_instance": 20,
+  "simulation": {
+    "total_budget": 100000,
+    "segment_steps": 10000,
+    "mobility": 1.0,
+    "dt": 0.0005,
+    "temperature": 0.2,
+    "grid_size": 8,
+    "bounds": [
+      -2.0,
+      2.0
+    ],
+    "initial_position": [
+      0.0,
+      0.0
+    ]
+  },
+  "workers": 8,
+  "selection_seed_rule": "campaign seed + 81",
+  "seed_rule": "instance campaign_seed_base + 10*run; segment seeds +0 through +9",
+  "dataset_sha256": "0649fc33d40e12c9ce7fff2c2a5dc35dd014034c2876b15213adac1083278c10",
+  "holdout_sha256": null,
+  "checkpoint": null,
+  "training_performed": false,
+  "role": "test benchmark; do not tune training from these results",
+  "failed_campaigns": "Retain partial files, mark incomplete, raise an error; no dropped or replacement seeds",
+  "source_sha256": {
+    "samples.py": "c077fe82854d1e86cb20e1d22a668457a1f2c432b5a9648bf66dbd1e203514fc",
+    "heuristics.py": "b89b668c43b7b5c23671bb4c84a3bef56d8c952fddb133aed31e5f312ac76ec0",
+    "env_1/dynamics.py": "23d13bf1a76d712a45fd994c742c9ee3a967ba63f2efaf0874544d7136fdc326",
+    "env_1/landscapes.py": "2714a43893782bf5e2f5312a945b78d6be76022d00d61f23058de2c8419eb9b6",
+    "env_6/benchmark.py": "4be7559631053c2268a755cb0785c4816b92caa5eb0b5b7abed8421f6df2233f"
+  }
+}

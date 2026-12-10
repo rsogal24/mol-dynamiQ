@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from environments.landscapes_2d.env_1.dynamics import GRID_SIZE, count_visits, gen_traj
+from environments.landscapes_2d.samples import Landscape
 from model.data_prep import create_device, build_observation_vector
 from model.model import DQN, Transition, ReplayMemory
 
@@ -169,12 +170,36 @@ def optimize_model(model, target_model, optimizer, batch, device, gamma=1.0,
     return loss.item()
 
 
+def landscape_schedule(records, num_episodes, seed):
+    """Visit every training landscape once per shuffled cycle, using fresh dynamics seeds."""
+    if type(num_episodes) is not int or num_episodes < 1:
+        raise ValueError('num_episodes must be a positive integer')
+    if not records or len({r['id'] for r in records}) != len(records):
+        raise ValueError('Training landscapes must be nonempty and have distinct IDs')
+    if num_episodes > 1000 * len(records):
+        raise ValueError('Training would exhaust the reserved seed blocks')
+    rng = random.Random(seed)
+    visits = dict.fromkeys((r['id'] for r in records), 0)
+    schedule = []
+    while len(schedule) < num_episodes:
+        order = list(records)
+        rng.shuffle(order)
+        for record in order:
+            campaign_seed = record['campaign_seed_base'] + 10 * visits[record['id']]
+            schedule.append((record, campaign_seed))
+            visits[record['id']] += 1
+            if len(schedule) == num_episodes:
+                break
+    return schedule
+
+
 def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
           learning_rate=3e-4, epsilon_start=1.0, epsilon_end=0.1,
           decay_episodes=10, updates_per_episode=1, run_name=None,
           validation_seed=2000, validation_runs=100, gamma=1.0,
           target_update_interval=5, hidden_size=128, balanced_replay=False,
-          warmup_episodes=0, validation_episodes=()):
+          warmup_episodes=0, validation_episodes=(), initial_checkpoint=None,
+          training_landscapes=None, validation_landscapes=None):
     if not isinstance(num_episodes, int) or num_episodes < 1:
         raise ValueError("num_episodes must be a positive integer")
     if not np.isfinite(learning_rate) or learning_rate <= 0:
@@ -201,7 +226,19 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     if any(type(episode) is not int or not warmup_episodes < episode < num_episodes
            for episode in validation_episodes) or len(set(validation_episodes)) != len(validation_episodes):
         raise ValueError("validation_episodes must be distinct episode numbers after warm-up and before the final episode")
-    if max(seed, validation_seed) < min(seed + 10 * num_episodes, validation_seed + 10 * validation_runs):
+    if (training_landscapes is None) != (validation_landscapes is None):
+        raise ValueError('Provide both training and validation landscapes')
+    schedule = None
+    if training_landscapes is not None:
+        if not validation_landscapes or validation_runs > 1000:
+            raise ValueError('Require validation landscapes and at most 1000 runs per instance')
+        records = training_landscapes + validation_landscapes
+        starts = sorted(r['campaign_seed_base'] for r in records)
+        if (len({r['id'] for r in records}) != len(records)
+                or any(b-a < 10000 for a,b in zip(starts,starts[1:]))):
+            raise ValueError('Landscape IDs or reserved dynamics seed blocks overlap')
+        schedule = landscape_schedule(training_landscapes, num_episodes, seed)
+    elif max(seed, validation_seed) < min(seed + 10 * num_episodes, validation_seed + 10 * validation_runs):
         raise ValueError("Training and validation dynamics seed blocks overlap")
     if run_name is not None and (not run_name or Path(run_name).name != run_name or run_name in (".", "..")):
         raise ValueError("run_name must be a single directory name")
@@ -213,6 +250,14 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     model_kwargs = dict(n_observations=4 * GRID_SIZE ** 2 + 1,
                         n_actions=GRID_SIZE ** 2, hidden_size=hidden_size)
     model = DQN(**model_kwargs).to(device)
+    if initial_checkpoint is not None:
+        initial_checkpoint = Path(initial_checkpoint).resolve()
+        checkpoint = torch.load(initial_checkpoint, map_location=device, weights_only=True)
+        if checkpoint['model_kwargs'] != model_kwargs:
+            raise ValueError('Initial checkpoint architecture does not match training')
+        model.load_state_dict(checkpoint['model_state_dict'], strict=True)
+        if not all(torch.isfinite(p).all().item() for p in model.parameters()):
+            raise ValueError('Initial checkpoint contains nonfinite weights')
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
     target_model = DQN(**model_kwargs).to(device)
@@ -245,6 +290,21 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
         model_kwargs=model_kwargs, python_version=platform.python_version(),
         torch_version=str(torch.__version__), numpy_version=np.__version__,
     )
+    if initial_checkpoint is not None:
+        shutil.copyfile(initial_checkpoint, run_dir / 'initial_checkpoint.pt')
+        training_config.update(initial_checkpoint=str(initial_checkpoint),
+            initial_checkpoint_sha256=hashlib.sha256(initial_checkpoint.read_bytes()).hexdigest(),
+            initialization='Continue model weights; reset optimizer, replay and exploration schedule')
+    if schedule is not None:
+        training_config.update(training_landscapes=training_landscapes,
+            validation_landscapes=validation_landscapes,
+            validation_seed=None,
+            validation_runs_per_landscape=validation_runs,
+            landscape_schedule='Shuffled complete cycles; fresh per-instance seed on every visit')
+        with (run_dir / 'training_schedule.csv').open('w', newline='') as handle:
+            writer = csv.writer(handle)
+            writer.writerow(['episode', 'landscape', 'family', 'seed'])
+            writer.writerows((i+1, r['id'], r['family'], s) for i,(r,s) in enumerate(schedule))
     source_root = Path(__file__).resolve().parents[1]
     training_config["source_sha256"] = {
         str(path.relative_to(source_root)): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -254,6 +314,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     print(f"Training outputs: {run_dir.resolve()}", flush=True)
     evaluation_started = perf_counter()
     before = evaluate_policy(model, device, validation_seed, validation_runs,
+                             landscapes=validation_landscapes,
                              gamma=gamma,
                              output_path=run_dir / "validation_before.csv",
                              q_path=run_dir / "validation_q_before.csv")
@@ -264,7 +325,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
     intermediate_validation_seconds = 0.0
     total_steps = 0
     warmup_digest = hashlib.sha256()
-    fields = ["episode", "seed", "epsilon", "initial_cells", "final_cells",
+    fields = ["episode", "seed", "landscape", "epsilon", "initial_cells", "final_cells",
               "coverage_fraction", "total_reward", "simulation_steps",
               "cumulative_steps", "loss", "replay_size", "optimizer_updates"]
     with (run_dir / "metrics.csv").open("w", newline="") as handle, \
@@ -275,11 +336,16 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
         q_writer.writeheader()
         for episode in range(num_episodes):
             episode_seed = seed + 10 * episode
+            environment = None
+            if schedule is not None:
+                record, episode_seed = schedule[episode]
+                environment = Landscape(record)
             progress = min(max(episode - warmup_episodes, 0) / (decay_episodes - 1), 1.0)
             epsilon = 1.0 if episode < warmup_episodes else epsilon_start + progress * (epsilon_end - epsilon_start)
             rollout_started = perf_counter()
             transitions, restart_coverage, segments = run_episode(
                 model, device, episode_seed, epsilon=epsilon,
+                dynamics=environment,
             )
             rollout_seconds += perf_counter() - rollout_started
             for transition in transitions:
@@ -320,6 +386,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
             total_steps += steps
             writer.writerow(dict(
                 episode=episode + 1, seed=episode_seed, epsilon=epsilon,
+                landscape=environment.id if environment is not None else 'env_1',
                 initial_cells=restart_coverage[0], final_cells=restart_coverage[-1],
                 coverage_fraction=restart_coverage[-1] / GRID_SIZE ** 2,
                 total_reward=sum(transition[2] for transition in transitions),
@@ -345,6 +412,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
                 shutil.copyfile(run_dir / "checkpoint.pt", milestone / "checkpoint.pt")
                 evaluation_started = perf_counter()
                 evaluate_policy(model, device, validation_seed, validation_runs,
+                                landscapes=validation_landscapes,
                                 gamma=gamma, output_path=milestone / "validation.csv",
                                 q_path=milestone / "validation_q.csv")
                 intermediate_validation_seconds += perf_counter() - evaluation_started
@@ -352,6 +420,7 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
 
     evaluation_started = perf_counter()
     after = evaluate_policy(model, device, validation_seed, validation_runs,
+                            landscapes=validation_landscapes,
                             gamma=gamma,
                             output_path=run_dir / "validation_after.csv",
                             q_path=run_dir / "validation_q_after.csv")
@@ -398,16 +467,23 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
 
 def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
                     output_path=None, q_path=None, gamma=1.0,
-                    dynamics=None, timings=None):
+                    dynamics=None, timings=None, landscapes=None):
+    if type(num_runs) is not int or num_runs < 1:
+        raise ValueError('num_runs must be a positive integer')
+    campaigns = [(base_seed + 10*i, dynamics, {}) for i in range(num_runs)]
+    if landscapes is not None:
+        if not landscapes or num_runs > 1000 or dynamics is not None:
+            raise ValueError('Choose landscapes with 1–1000 runs each, without a separate dynamics argument')
+        campaigns = [(r['campaign_seed_base'] + 10*i, Landscape(r),
+                      dict(landscape=r['id'], family=r['family']))
+                     for r in landscapes for i in range(num_runs)]
     model.eval()
     results = []
     q_rows = []
-    for run in range(num_runs):
-        episode_seed = base_seed + 10 * run
-
+    for run, (episode_seed, environment, metadata) in enumerate(campaigns):
         transitions, coverage, _ = run_episode(
             model, device, seed=episode_seed, epsilon=0.0,
-            dynamics=dynamics, timings=timings,
+            dynamics=environment, timings=timings,
         )
         if q_path is not None:
             with torch.no_grad():
@@ -425,6 +501,7 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
             for decision, (transition, q_value, cells, realized_return) in enumerate(zip(
                     transitions, q_values, occupied, returns)):
                 q_rows.append(dict(
+                    **metadata,
                     seed=episode_seed, decision=decision, action=transition[1],
                     occupied_cells=int(cells), remaining_cells=GRID_SIZE ** 2 - int(cells),
                     q_value=q_value, bound_excess=q_value - (GRID_SIZE ** 2 - cells),
@@ -434,18 +511,20 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
                 ))
 
         results.append({
+            **metadata,
             "seed": episode_seed,
             "final_cells": coverage[-1],
             "coverage": coverage,
         })
-        if (run + 1) % 10 == 0 or run + 1 == num_runs:
-            print(f"Validation: {run + 1}/{num_runs}", flush=True)
+        if (run + 1) % 10 == 0 or run + 1 == len(campaigns):
+            print(f"Evaluation: {run + 1}/{len(campaigns)}", flush=True)
 
     if output_path is not None:
         with Path(output_path).open("w", newline="") as handle:
             writer = csv.writer(handle)
-            writer.writerow(["seed", "final_cells"] + [f"cells_at_{step}" for step in range(10000, 100001, 10000)])
-            writer.writerows((item["seed"], item["final_cells"], *item["coverage"]) for item in results)
+            extra = ['landscape', 'family'] if landscapes is not None else []
+            writer.writerow(extra + ["seed", "final_cells"] + [f"cells_at_{step}" for step in range(10000, 100001, 10000)])
+            writer.writerows((*[item[k] for k in extra], item["seed"], item["final_cells"], *item["coverage"]) for item in results)
     if q_path is not None:
         with Path(q_path).open("w", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(q_rows[0]))

@@ -4,8 +4,12 @@
   "2": "numpy",
   "3": "training.py",
   "4": "evaluate_landscapes.py",
-  "5": "env_5/dynamics.py",
-  "6": "env_2/dynamics.py",
-  "7": "LandscapePlotTest",
-  "8": "mol-dynamiq"
+  "5": "Landscape",
+  "6": "test_landscape_samples.py",
+  "7": "json",
+  "8": "mol-dynamiq",
+  "9": "DQN",
+  "10": "HoldoutTest",
+  "11": "ReplicationTest",
+  "12": "Test-split heuristic comparison"
 }

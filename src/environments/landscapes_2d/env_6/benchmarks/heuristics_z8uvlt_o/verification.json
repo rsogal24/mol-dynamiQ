@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "instances": 20,
+  "campaigns": 2000,
+  "simulation_steps": 200000000,
+  "checks": [
+    "source and manifest hashes",
+    "all expected paired seeds",
+    "matching initial coverage across methods",
+    "five methods per instance",
+    "full budgets",
+    "monotonic coverage",
+    "archive totals and final coverage",
+    "summary recomputation",
+    "all instance jobs complete"
+  ],
+  "runtime": {
+    "python": "3.12.10 (v3.12.10:0cc81280367, Apr  8 2025, 08:46:59) [Clang 13.0.0 (clang-1300.0.29.30)]",
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "platform": "macOS-26.7.1-arm64-arm-64bit"
+  }
+}

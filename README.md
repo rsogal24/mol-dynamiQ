@@ -2,6 +2,8 @@
 
 **Learning where to restart a simulation under a fixed exploration budget.**
 
+**New landscape dataset:** [Frozen 60/20/20 splits and env_6 family holdout](src/environments/landscapes_2d/datasets/README.md) define 100 familiar-family instances plus 20 separate curved-channel holdouts, with a reproducible five-method heuristic benchmark. Run `python -m model.mixed_landscapes` on MPS to continue pretrained weights, select on validation, and evaluate the frozen selection on the test split. This launcher is prepared; full mixed-landscape training and DQN evaluation on env_6 have not been run here.
+
 mol-dynamiQ is a research prototype investigating reinforcement learning for adaptive restart selection. A Deep Q-Network (DQN) observes an archive of previously visited locations, chooses an existing configuration from which to restart, and receives reward for discovering new regions during the subsequent simulation segment.
 
 **Status:** the repository implements a two-dimensional toy environment, four conventional sampling methods, and a basic DQN training loop. Saved baseline experiments are available. Held-out DQN performance, generalization across landscapes, and molecular dynamics applications have **not** been established. This README describes both the current implementation and the experimental requirements for the intended research artifact; planned work is labeled explicitly.

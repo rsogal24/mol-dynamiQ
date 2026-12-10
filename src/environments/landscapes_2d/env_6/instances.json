@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "generation_seed": 20261210,
+  "family": "curved_channel",
+  "curvature_magnitude": [
+    0.4,
+    0.8
+  ],
+  "simulation": {
+    "total_budget": 100000,
+    "segment_steps": 10000,
+    "mobility": 1.0,
+    "dt": 0.0005,
+    "temperature": 0.2,
+    "grid_size": 8,
+    "bounds": [
+      -2.0,
+      2.0
+    ],
+    "initial_position": [
+      0.0,
+      0.0
+    ]
+  },
+  "evaluation_runs_per_instance": 20,
+  "methods": [
+    "continuous",
+    "random_restart",
+    "least_visited",
+    "inverse_count",
+    "frontier"
+  ],
+  "role": "Family-level holdout; excluded from training, validation and within-family test",
+  "instances": [
+    {
+      "id": "curved_channel_000",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 0.7673958540958602,
+        "stiffness": 0.7244436632935028,
+        "spacing": 1.0767454289633167,
+        "angle": 0.7481950397763626,
+        "center_x": -0.09155594235818039,
+        "center_y": -0.1218753386843538,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.466765531141323
+      },
+      "campaign_seed_base": 40000000
+    },
+    {
+      "id": "curved_channel_001",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.6832912268984672,
+        "stiffness": 0.68964232890119,
+        "spacing": 0.8720851561767027,
+        "angle": -1.1037398278033768,
+        "center_x": -0.12347638140190019,
+        "center_y": 0.04101365794366372,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.4871111929542976
+      },
+      "campaign_seed_base": 40010000
+    },
+    {
+      "id": "curved_channel_002",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.7469623097003248,
+        "stiffness": 1.0141832410848184,
+        "spacing": 1.082850710320255,
+        "angle": 0.26255118750453493,
+        "center_x": -0.14978898591156073,
+        "center_y": 0.01585479487207517,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.7934217738528333
+      },
+      "campaign_seed_base": 40020000
+    },
+    {
+      "id": "curved_channel_003",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.1434386236970946,
+        "stiffness": 0.8775173301397734,
+        "spacing": 1.0279347450629572,
+        "angle": 0.6941929624823321,
+        "center_x": 0.1470934996734421,
+        "center_y": 0.0215613974638894,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.6240006762260715
+      },
+      "campaign_seed_base": 40030000
+    },
+    {
+      "id": "curved_channel_004",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.356431330487005,
+        "stiffness": 0.7371919401544559,
+        "spacing": 1.0127100726869271,
+        "angle": 0.4606898749023166,
+        "center_x": -0.001135500287819713,
+        "center_y": -0.01860218421777573,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.464949529795464
+      },
+      "campaign_seed_base": 40040000
+    },
+    {
+      "id": "curved_channel_005",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.1560445189069881,
+        "stiffness": 1.0481389662210425,
+        "spacing": 1.083511615893295,
+        "angle": 1.1038320269703321,
+        "center_x": -0.0032681570791451174,
+        "center_y": 0.06468516530362758,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.5333802258611662
+      },
+      "campaign_seed_base": 40050000
+    },
+    {
+      "id": "curved_channel_006",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.6306324081735606,
+        "stiffness": 1.2963262162800882,
+        "spacing": 0.8783325307127021,
+        "angle": 0.6864512937258423,
+        "center_x": -0.018240440088471054,
+        "center_y": -0.06438421861867866,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.6628444330279682
+      },
+      "campaign_seed_base": 40060000
+    },
+    {
+      "id": "curved_channel_007",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.4708522584154613,
+        "stiffness": 0.6749225977873544,
+        "spacing": 1.0478228661482412,
+        "angle": -1.2864631004764842,
+        "center_x": 0.13329869610481931,
+        "center_y": 0.03193865697569078,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.6286474474727748
+      },
+      "campaign_seed_base": 40070000
+    },
+    {
+      "id": "curved_channel_008",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.2750035774233486,
+        "stiffness": 0.9630516788597389,
+        "spacing": 1.0741990393700644,
+        "angle": 1.1399484694771806,
+        "center_x": 0.1032045222127857,
+        "center_y": -0.09316325519499655,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.6378437915311477
+      },
+      "campaign_seed_base": 40080000
+    },
+    {
+      "id": "curved_channel_009",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.4551006110731723,
+        "stiffness": 0.8030128845574255,
+        "spacing": 0.9057505243336047,
+        "angle": 0.399768303808772,
+        "center_x": -0.14690252431922882,
+        "center_y": 0.06972743963130155,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.7607089005278612
+      },
+      "campaign_seed_base": 40090000
+    },
+    {
+      "id": "curved_channel_010",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 0.792109934764037,
+        "stiffness": 0.9136544305320948,
+        "spacing": 0.9142700273900327,
+        "angle": -0.6200409723654159,
+        "center_x": -0.025581366629879542,
+        "center_y": -0.042831823014069646,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.6834310680615864
+      },
+      "campaign_seed_base": 40100000
+    },
+    {
+      "id": "curved_channel_011",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.337293035235548,
+        "stiffness": 0.8284281757324319,
+        "spacing": 0.9634071540343991,
+        "angle": 1.2950722934843206,
+        "center_x": 0.03694297032198896,
+        "center_y": -0.1494675601428417,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.49286190626203624
+      },
+      "campaign_seed_base": 40110000
+    },
+    {
+      "id": "curved_channel_012",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 0.9713522057331611,
+        "stiffness": 1.1445713155342623,
+        "spacing": 1.0371971608499257,
+        "angle": -0.4202957745571934,
+        "center_x": 0.09966843522561308,
+        "center_y": -0.05980439906370688,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.6073054951093847
+      },
+      "campaign_seed_base": 40120000
+    },
+    {
+      "id": "curved_channel_013",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 0.9099219308708217,
+        "stiffness": 0.6663222850421502,
+        "spacing": 0.9461867570033198,
+        "angle": -0.19042276086896112,
+        "center_x": 0.05031438692301477,
+        "center_y": -0.02703081295107964,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.5752944078099862
+      },
+      "campaign_seed_base": 40130000
+    },
+    {
+      "id": "curved_channel_014",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 0.9834438512423858,
+        "stiffness": 0.674232116335606,
+        "spacing": 0.9354442811716144,
+        "angle": -0.6727319120699378,
+        "center_x": 0.04247937811953196,
+        "center_y": 0.10132111599524687,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.792986621608602
+      },
+      "campaign_seed_base": 40140000
+    },
+    {
+      "id": "curved_channel_015",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.0779172232472793,
+        "stiffness": 1.3106251857519586,
+        "spacing": 1.0984355644781412,
+        "angle": 0.8787403170770072,
+        "center_x": 0.020459977887396195,
+        "center_y": -0.12125929104000449,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.767547470428243
+      },
+      "campaign_seed_base": 40150000
+    },
+    {
+      "id": "curved_channel_016",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 0.9481237484075529,
+        "stiffness": 1.2158738334164405,
+        "spacing": 0.9056490344054365,
+        "angle": 0.7265290057622794,
+        "center_x": -0.14346871182181828,
+        "center_y": -0.0631759136653793,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": 0.5575333950217778
+      },
+      "campaign_seed_base": 40160000
+    },
+    {
+      "id": "curved_channel_017",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.2780336211517456,
+        "stiffness": 0.6961876960655763,
+        "spacing": 1.0091958996702193,
+        "angle": 0.09526747285638948,
+        "center_x": -0.11670545371989478,
+        "center_y": 0.12770679244026165,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.5143310201656899
+      },
+      "campaign_seed_base": 40170000
+    },
+    {
+      "id": "curved_channel_018",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.1734310383450262,
+        "stiffness": 0.8540732126541755,
+        "spacing": 0.8852433301215511,
+        "angle": -1.3671398543747562,
+        "center_x": -0.011032497765235226,
+        "center_y": -0.09595000026161278,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.5378649446224862
+      },
+      "campaign_seed_base": 40180000
+    },
+    {
+      "id": "curved_channel_019",
+      "family": "curved_channel",
+      "parameters": {
+        "barrier": 1.231517833845186,
+        "stiffness": 1.254649303768864,
+        "spacing": 0.9481220069959795,
+        "angle": 1.4149450151183691,
+        "center_x": 0.09163591417056234,
+        "center_y": 0.0907560735273184,
+        "tilt": 0.0,
+        "coupling": 0.0,
+        "curvature": -0.589630260171406
+      },
+      "campaign_seed_base": 40190000
+    }
+  ]
+}

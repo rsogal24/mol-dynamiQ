@@ -1,0 +1,6 @@
+instance,method,n_runs,mean_final_cells,sd_final_cells
+curved_channel_008,continuous,20,16.5,1.3572417850765923
+curved_channel_008,random_restart,20,25.25,4.203695116392119
+curved_channel_008,least_visited,20,24.75,4.399461689558705
+curved_channel_008,inverse_count,20,23.5,5.27656187902292
+curved_channel_008,frontier,20,25.0,4.542199791661351

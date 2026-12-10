@@ -1,0 +1,6 @@
+instance,method,n_runs,mean_final_cells,sd_final_cells
+unequal_barrier_four_well_001,continuous,20,15.9,4.050990781992657
+unequal_barrier_four_well_001,random_restart,20,25.3,7.138479861766237
+unequal_barrier_four_well_001,least_visited,20,29.2,6.212042633804965
+unequal_barrier_four_well_001,inverse_count,20,30.25,5.655691125341195
+unequal_barrier_four_well_001,frontier,20,30.35,6.892215288203596

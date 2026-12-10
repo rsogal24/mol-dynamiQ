@@ -11,3 +11,7 @@ dependencies = ["numpy", "matplotlib", "torch"]
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["environments*", "model*"]
+
+[tool.setuptools.package-data]
+"environments.landscapes_2d" = ["datasets/*.json"]
+"environments.landscapes_2d.env_6" = ["instances.json"]

@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 if __package__:
     from .landscapes import double_well_gradient, double_well_energy
 else:
-    from .landscapes import double_well_gradient, double_well_energy
+    from landscapes import double_well_gradient, double_well_energy # type: ignore
 
 LOWER_BOUND = -2.0
 UPPER_BOUND = 2.0
@@ -47,7 +47,13 @@ def reflect_position(position):
 
     return reflected_pos
 
-def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
+def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed, *, gradient_fn=None):
+    if (not np.isfinite([mobility, dt, temperature]).all()
+            or mobility < 0 or dt <= 0 or temperature < 0):
+        raise ValueError("Require finite mobility >= 0, dt > 0 and temperature >= 0")
+    if not isinstance(n_steps, (int, np.integer)) or isinstance(n_steps, bool) or n_steps < 0:
+        raise ValueError("n_steps must be a nonnegative integer")
+    gradient_fn = double_well_gradient if gradient_fn is None else gradient_fn
     rng = np.random.default_rng(seed)
     position  = np.array([pos_1, pos_2], dtype=float)
     if (not np.isfinite(position).all()
@@ -57,7 +63,7 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
     trajectory = np.zeros((n_steps + 1, 2))
     trajectory[0] = position
     for step in range(n_steps):
-        gradient = double_well_gradient(position)
+        gradient = gradient_fn(position)
         drift = -mobility * gradient * dt
 
         xi = rng.standard_normal(size=position.shape)
@@ -67,11 +73,13 @@ def gen_traj(pos_1, pos_2, mobility, dt, temperature, n_steps, seed):
         trajectory[step+1] = position
     return trajectory
 
-def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
+def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png", *,
+                    energy_fn=None, title="Langevin trajectory on the double-well landscape"):
     x = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     y = np.linspace(LOWER_BOUND, UPPER_BOUND, 100)
     X, Y = np.meshgrid(x, y)
-    Z = double_well_energy((X, Y))
+    energy_fn = double_well_energy if energy_fn is None else energy_fn
+    Z = energy_fn((X, Y))
 
     fig, ax = plt.subplots(figsize=(8, 6))
     surface = ax.contourf(X, Y, Z, levels=50, cmap="viridis")
@@ -91,7 +99,7 @@ def plot_trajectory(trajectory, filename="langevin_trajectory_orig.png"):
     ax.set(
     xlabel="x (dimensionless)",
     ylabel="y (dimensionless)",
-    title="Langevin trajectory on the double-well landscape",
+    title=title,
     aspect="equal",
     )
     ax.legend()

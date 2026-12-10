@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "heuristic_campaigns": 2000,
+  "dqn_campaigns": 400,
+  "checks": [
+    "20 landscapes and matched seeds",
+    "fixed budgets",
+    "physics source hashes",
+    "checkpoint identity",
+    "archives and progression"
+  ],
+  "input_sha256": {
+    "runs/mixed_landscapes/seed40042_cyyxqyf_/test.csv": "557bc105a2d4ec615b76392365ee2a4c154987059ce8c1f67c7fff2a2cb4e71a",
+    "runs/mixed_landscapes/seed40042_cyyxqyf_/test_summary.json": "d371899708debf4d5cc16f8f1adddc29223444808dfa6aed09e6e1751e7bd9bb",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/plan.json": "0c903fb268d7b7fa84e820c0c3b952348ada323383f98e7938d24ec17b7ca524",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/compare_dqn.py": "ca18a68cd10671eae8000b44297a44585cfb06cc8685bb0238b1620fc11e1041",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/double_well_024/scores.csv": "f6de51f8405b183d98882a2833e1f7518d100f40e03861febe1f07201bc78073",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/double_well_001/scores.csv": "89c856561dffe1aa4f43a5bef0cd33956b7e1e59a0fdee781961bfe3c23a5da0",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/double_well_013/scores.csv": "cec6bac3998eefa63af621ee3dd4984588e009e417eb64d43bc768c4e91aa14f",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/double_well_010/scores.csv": "d86998469537413bae291ff558b5fdb4e010c34b373df0356e34a0b5eef72145",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/double_well_009/scores.csv": "23668ed92ef72cb7342c50c98fca275407b7cb8f750b91f8920e5ab7780562fc",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/asymmetric_double_well_005/scores.csv": "9bd0da92b134484ebe84c197537c0d98a40548769f43e447b9ab1e72dace6661",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/asymmetric_double_well_011/scores.csv": "67cd6e74dc221b52c4e56a2f97a7948dfe8238fe249c064568eb8a792bffcff3",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/asymmetric_double_well_003/scores.csv": "197e97e04eb82247f2722296cdb126ef53d86ef0133f7cd23c2ce4afd9b23fd3",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/asymmetric_double_well_010/scores.csv": "692a0e657af594b856ab1f74222ffa7317227b0a25f4a81d9a0d37fc8dd7d0ac",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/asymmetric_double_well_014/scores.csv": "b191e9da52c5d64b439af7f8bd2c817901f7f13fb8550e98ccc9de9548106473",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/four_well_006/scores.csv": "bcd4a148c03ef3f6ff74d087f58097beb809d55a9f307236ee765c30897a29e4",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/four_well_021/scores.csv": "d29584a6e8db73cd40096c43aa7612413a72d1f8eaecdd379c313da00f15bc00",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/four_well_010/scores.csv": "fc5b6626a3d8372f379906f498180b3f010442f7a3ed531b33369533b86380a0",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/four_well_019/scores.csv": "0afd663299bd498f1e6bff9d40a468601e4be6a0a950087a29b16577d3abea78",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/four_well_001/scores.csv": "9d53e2127d65c73fde1b8873d96278b46d0f0a0610fe7cf7371acd45f3ab4c2e",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/unequal_barrier_four_well_006/scores.csv": "0bfb3239fe426c8e0e8f139bd9a63b632058f53771a08db6804ce8e05edaff0e",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/unequal_barrier_four_well_017/scores.csv": "fffa021cd7203ce9b550e5c32bf0b5ad02933d2c6f4f8ba96ecd3f9a048ac4b9",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/unequal_barrier_four_well_020/scores.csv": "0720e2ea2eb3d127e4e52d1729b8bc6eb55eba22720d0e67a25968cd934a5c03",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/unequal_barrier_four_well_001/scores.csv": "14290163929a96600a6b928fc3d6a0de4ba58d19762b071e88e504b155069cd1",
+    "src/environments/landscapes_2d/datasets/benchmarks/test/heuristics_3og5o2za/unequal_barrier_four_well_005/scores.csv": "8aaed404cf41db023adb052a19fb82174e990732892dae618a22417c8ceaf714"
+  }
+}

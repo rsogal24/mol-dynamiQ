@@ -4,8 +4,8 @@
   "2": "numpy",
   "3": "training.py",
   "4": "evaluate_landscapes.py",
-  "5": "env_5/dynamics.py",
-  "6": "env_2/dynamics.py",
-  "7": "LandscapePlotTest",
+  "5": "json",
+  "6": "test_landscape_samples.py",
+  "7": "env_1/dynamics.py",
   "8": "mol-dynamiq"
 }

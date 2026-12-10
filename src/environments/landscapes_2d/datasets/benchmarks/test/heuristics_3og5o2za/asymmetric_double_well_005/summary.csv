@@ -1,0 +1,6 @@
+instance,method,n_runs,mean_final_cells,sd_final_cells
+asymmetric_double_well_005,continuous,20,19.8,4.034065469291036
+asymmetric_double_well_005,random_restart,20,21.55,4.148239956516752
+asymmetric_double_well_005,least_visited,20,20.85,4.760307376187957
+asymmetric_double_well_005,inverse_count,20,21.3,4.354066459855901
+asymmetric_double_well_005,frontier,20,23.3,3.2460502314756554
