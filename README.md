@@ -442,6 +442,43 @@ python -m pytest tests/test_q_audit.py -q
 
 The audit tests check that diagnostics preserve weight updates and action masking, terminal statistics handle missing terminal samples correctly, and completed runs share the same saved files and paired validation seeds. Synthetic episodes keep output tests inexpensive. They do not establish scientific performance or generalization.
 
+### Evaluate the frozen model on the four new landscapes
+
+```bash
+python -m model.evaluate_landscapes --workers 4 --num-runs 100 --base-seed 42
+```
+
+Each landscape (`env_2` through `env_5`) runs in its own subprocess. Each process
+uses one CPU thread and the same frozen checkpoint, with no training or random
+policy exploration. By default, the script selects the most recently saved
+`runs/mps_long_training/dqn_seed*/checkpoint.pt`; copied evaluations and milestone
+subdirectories are excluded. To choose an exact model, pass `--checkpoint PATH`.
+At the time of adding this command, the latest original checkpoint is
+`runs/mps_long_training/dqn_seed40042_krby1kp3/checkpoint.pt` (episode 1016).
+
+The default 100 campaign seeds are `42, 52, ..., 1032`, matching the new heuristic
+notebooks. Each campaign uses 100,000 simulation steps: 10,000 initial steps and
+nine restart segments. Coverage is recorded every 10,000 steps. Comparisons also
+require the same landscape definitions and simulation settings; matching seeds
+alone does not establish a fair comparison. These are evaluations on new
+landscapes, not further training on them.
+
+Every invocation creates a unique `runs/landscape_evaluation_*/` directory:
+
+- `manifest.json` and `checkpoint.pt`: frozen weights, original path, hash, seeds,
+  simulation settings, training metadata, and evaluation source hashes.
+- `env_*/coverage.csv`, `q_diagnostics.csv`, `summary.json`, `timing.json`, and
+  `console.log`: identical outputs for each landscape, with the worker PID recorded.
+- `summary.csv`, `execution_status.json`, and `timing.json`: combined means and
+  standard deviations, worker outcomes, and overall elapsed time.
+
+Simulation time and policy selection time are measured separately. Policy
+selection includes observation construction, neural inference, and action
+masking. Training costs are not incurred again. A failed worker marks the suite
+incomplete; failed campaigns are not silently replaced or dropped. For a short
+execution check, use `--num-runs 1`; this cannot estimate performance variability.
+No heuristic campaigns are rerun by this command.
+
 ## 10. Repository layout
 
 ```text
@@ -464,7 +501,10 @@ mol-dynamiQ/
     └── test_training.py
 ```
 
-The simulator currently imports the double-well gradient directly. Supporting additional landscapes requires making that choice explicit in the environment interface; the present implementation is not already a general molecular simulator.
+Training defaults to `env_1`. Evaluation can explicitly select the dynamics module
+for `env_2` through `env_5`, which share the trained grid, coordinate bounds, and
+simulation settings. This interface supports the current toy landscapes; it is
+not a general molecular simulator.
 
 ## 11. Roadmap and release criteria
 

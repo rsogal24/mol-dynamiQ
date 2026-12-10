@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "src/model/training.py": {
-    "mtime": 1796848287.691591,
-    "seen": 1796860774.926147,
-    "ast_hash": "2837dc20d809caacbac207871ef24355",
+    "mtime": 1796866182.8728225,
+    "seen": 1796866223.6665862,
+    "ast_hash": "c2be29c44c032df2bcf142c54426f87e",
     "semantic_hash": ""
   },
   "tests/test_landscape_plots.py": {
@@ -102,15 +102,15 @@
     "semantic_hash": ""
   },
   "tests/test_training_milestones.py": {
-    "mtime": 1796850061.973014,
-    "seen": 1796860774.926147,
-    "ast_hash": "4d6d1d129f2f940ac2c7d4c24c334eb0",
+    "mtime": 1796866182.890811,
+    "seen": 1796866223.6665869,
+    "ast_hash": "e2c77d47d32f097a3663d7713cefa30b",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796850061.98665,
-    "seen": 1796860774.9261482,
-    "ast_hash": "11df75d1051cd6a5704da6f37b81632a",
+    "mtime": 1796866248.3622115,
+    "seen": 1796866625.599672,
+    "ast_hash": "054a7e623d88d1de5fd673f978e60e86",
     "semantic_hash": ""
   },
   "requirements.txt": {
@@ -339,6 +339,780 @@
     "mtime": 1796859014.1269631,
     "seen": 1796860774.926163,
     "ast_hash": "379e6ca155f1164cc65c8b612094d53d",
+    "semantic_hash": ""
+  },
+  "src/model/evaluate_landscapes.py": {
+    "mtime": 1796866182.9704552,
+    "seen": 1796866223.666584,
+    "ast_hash": "eeea8a5fc5154826b543acbdbbbff8cb",
+    "semantic_hash": ""
+  },
+  "tests/test_evaluate_landscapes.py": {
+    "mtime": 1796866214.6942835,
+    "seen": 1796866223.6665862,
+    "ast_hash": "51bbb0252c6375a9ebeaf961bc26cdf2",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/double_well_high_energy_barrier_landscape.png": {
+    "mtime": 1796862586.9768498,
+    "seen": 1796866223.6666062,
+    "ast_hash": "03c072eee91191345f9e6ef841be583c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_0.png": {
+    "mtime": 1796863212.0420952,
+    "seen": 1796866223.6666071,
+    "ast_hash": "212ebaa51232ee8d0c518674738a596a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_1.png": {
+    "mtime": 1796863212.3346732,
+    "seen": 1796866223.6666071,
+    "ast_hash": "ee764f1709df42088e8f1050d45b2d91",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_2.png": {
+    "mtime": 1796863212.6001444,
+    "seen": 1796866223.6666071,
+    "ast_hash": "1dd1b5a114c8c14da2c74915b99b4e11",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_3.png": {
+    "mtime": 1796863212.8689992,
+    "seen": 1796866223.666608,
+    "ast_hash": "9cbef494c9426f91860457c9a17e5d35",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_4.png": {
+    "mtime": 1796863213.1565442,
+    "seen": 1796866223.666608,
+    "ast_hash": "cb4a25a0d852638defecb34307a7883c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_5.png": {
+    "mtime": 1796863213.4257956,
+    "seen": 1796866223.6666088,
+    "ast_hash": "f857940facc0162f89ed147ee33affb3",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_6.png": {
+    "mtime": 1796863213.7220728,
+    "seen": 1796866223.6666088,
+    "ast_hash": "c2fa27adb8cbf3e95a3a5ee2eab5d1ff",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_7.png": {
+    "mtime": 1796863213.9918098,
+    "seen": 1796866223.6666088,
+    "ast_hash": "e6496e898042dc68c142bc595f13b503",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_8.png": {
+    "mtime": 1796863214.259162,
+    "seen": 1796866223.66661,
+    "ast_hash": "d49736806d6efe57d0d3b68ea4caa1b2",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/inverse_count_seed42_selection123_gdzfgbh3/langevin_inverse_count_orig.png": {
+    "mtime": 1796863211.7751026,
+    "seen": 1796866223.66661,
+    "ast_hash": "0570417e531b75c457e9b5b87984893b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_final_coverage_boxplot.png": {
+    "mtime": 1796863311.5571146,
+    "seen": 1796866223.666611,
+    "ast_hash": "e5a05393112d17f65b02aafbd1712a5a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_0.png": {
+    "mtime": 1796863104.439715,
+    "seen": 1796866223.666611,
+    "ast_hash": "acaa919ba7b9493836003f582f5fa981",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_1.png": {
+    "mtime": 1796863104.7618308,
+    "seen": 1796866223.666612,
+    "ast_hash": "ee764f1709df42088e8f1050d45b2d91",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_2.png": {
+    "mtime": 1796863105.089366,
+    "seen": 1796866223.666612,
+    "ast_hash": "95cfeba30a45f75576252169e4ab3b97",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_3.png": {
+    "mtime": 1796863105.4165704,
+    "seen": 1796866223.666612,
+    "ast_hash": "423396d3e080c89f552751a7c472d648",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_4.png": {
+    "mtime": 1796863105.7404566,
+    "seen": 1796866223.666613,
+    "ast_hash": "25de564f876d4511191bf61883185773",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_5.png": {
+    "mtime": 1796863106.059993,
+    "seen": 1796866223.666613,
+    "ast_hash": "e40814bbbcba3d936f7b14404a240fed",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_6.png": {
+    "mtime": 1796863106.3754504,
+    "seen": 1796866223.666614,
+    "ast_hash": "6f80249df67bca11324a514f849e1561",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_7.png": {
+    "mtime": 1796863106.6909664,
+    "seen": 1796866223.666614,
+    "ast_hash": "e1b1167d27d2815b53d43a54d46dd53a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_8.png": {
+    "mtime": 1796863107.0062492,
+    "seen": 1796866223.666615,
+    "ast_hash": "bb8e37a41c8da36b7e6b063de96f659e",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_least_sampled_orig.png": {
+    "mtime": 1796863104.0936158,
+    "seen": 1796866223.666615,
+    "ast_hash": "0570417e531b75c457e9b5b87984893b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_0.png": {
+    "mtime": 1796862621.8383465,
+    "seen": 1796866223.666616,
+    "ast_hash": "acd4187da21dec6c4f0b151d4f9d2b0a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_1.png": {
+    "mtime": 1796862622.0912392,
+    "seen": 1796866223.666616,
+    "ast_hash": "119e0b6b060d5a761ab30078d3f370d8",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_2.png": {
+    "mtime": 1796862622.3419619,
+    "seen": 1796866223.666616,
+    "ast_hash": "126802c56b5ba5f95e7838ae5c6c3896",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_3.png": {
+    "mtime": 1796862622.593014,
+    "seen": 1796866223.6666172,
+    "ast_hash": "9d5ba6c592f6e6c073445492bcce3381",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_4.png": {
+    "mtime": 1796862622.8561115,
+    "seen": 1796866223.6666172,
+    "ast_hash": "ccb8711d5d4d6d1b451a5a93733bd4b2",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_5.png": {
+    "mtime": 1796862623.1122048,
+    "seen": 1796866223.666618,
+    "ast_hash": "4809662a38cf8dfbf898d4007ac3a305",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_6.png": {
+    "mtime": 1796862623.3645668,
+    "seen": 1796866223.6666188,
+    "ast_hash": "ebe88427f8ad3e74d57db8db95dd1cf6",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_7.png": {
+    "mtime": 1796862623.6156409,
+    "seen": 1796866223.6666188,
+    "ast_hash": "dd4d4e66f541eddb1ebc6d34838e99d5",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_8.png": {
+    "mtime": 1796862623.8660564,
+    "seen": 1796866223.6666188,
+    "ast_hash": "7fa6e76bd953526ee60d342cc4d6056a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_2/figs/langevin_trajectory_orig.png": {
+    "mtime": 1796862621.5865827,
+    "seen": 1796866223.66662,
+    "ast_hash": "0570417e531b75c457e9b5b87984893b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/asymmetric_double_well_energy_landscape.png": {
+    "mtime": 1796863471.336703,
+    "seen": 1796866223.66662,
+    "ast_hash": "c092259cc68626efdb2d89d6103c6113",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_0.png": {
+    "mtime": 1796864029.4023314,
+    "seen": 1796866223.666621,
+    "ast_hash": "d566aac92fc9d7c5f45bb45b57c0f4a3",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_1.png": {
+    "mtime": 1796864029.7089667,
+    "seen": 1796866223.666621,
+    "ast_hash": "4b7f007da63819e32efd11981186a339",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_2.png": {
+    "mtime": 1796864029.9874837,
+    "seen": 1796866223.666621,
+    "ast_hash": "5495b2c5324e2d4cdbddaf683134dd6c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_3.png": {
+    "mtime": 1796864030.2943425,
+    "seen": 1796866223.666622,
+    "ast_hash": "203171ca949b97c4e89e8bb5a7082a56",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_4.png": {
+    "mtime": 1796864030.577187,
+    "seen": 1796866223.666622,
+    "ast_hash": "4caecb5bc693b3a13049e97e4d989730",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_5.png": {
+    "mtime": 1796864030.8558874,
+    "seen": 1796866223.6666229,
+    "ast_hash": "83f4a4e506f97a3ac50d0364e0824863",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_6.png": {
+    "mtime": 1796864031.1375995,
+    "seen": 1796866223.6666229,
+    "ast_hash": "a7ef7fc314ed1b03a9b5a311e1f0bb44",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_7.png": {
+    "mtime": 1796864031.4160917,
+    "seen": 1796866223.6666229,
+    "ast_hash": "45cc13a5eb73c6814fdbcdb3d6f88c2e",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_8.png": {
+    "mtime": 1796864031.698929,
+    "seen": 1796866223.666624,
+    "ast_hash": "3f7f0362c95ed77ba34adce953571a5e",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/inverse_count_seed42_selection123_6n65buxq/langevin_inverse_count_orig.png": {
+    "mtime": 1796864029.1230843,
+    "seen": 1796866223.666624,
+    "ast_hash": "0959f8e18bc1a8e28ebfb80ba027e75d",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_final_coverage_boxplot.png": {
+    "mtime": 1796864128.0096824,
+    "seen": 1796866223.666625,
+    "ast_hash": "574cea015f0b21ef85da9a3abb496812",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_0.png": {
+    "mtime": 1796863929.531425,
+    "seen": 1796866223.666625,
+    "ast_hash": "58da739e506226664403d86d9788b0fe",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_1.png": {
+    "mtime": 1796863929.8125563,
+    "seen": 1796866223.666626,
+    "ast_hash": "4d17ba8c56ea62610185fe5965ddba81",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_2.png": {
+    "mtime": 1796863930.1217635,
+    "seen": 1796866223.666626,
+    "ast_hash": "8522d1659388a139f110c78f2584a4dd",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_3.png": {
+    "mtime": 1796863930.3995616,
+    "seen": 1796866223.666626,
+    "ast_hash": "713f0b7a2be531894f14f13ecdf33e2a",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_4.png": {
+    "mtime": 1796863930.6826847,
+    "seen": 1796866223.6666272,
+    "ast_hash": "32771b27b3250f5ded1a4dfcdcd5b2f0",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_5.png": {
+    "mtime": 1796863930.9605615,
+    "seen": 1796866223.6666272,
+    "ast_hash": "35fd14713b7bbece2cefca74b7a4522e",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_6.png": {
+    "mtime": 1796863931.2467213,
+    "seen": 1796866223.6666281,
+    "ast_hash": "b6668f0c41c4f9fe9b175d78138df10c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_7.png": {
+    "mtime": 1796863931.52651,
+    "seen": 1796866223.6666281,
+    "ast_hash": "476cd4d4e9a01b7ba57fe1ad905e529c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_8.png": {
+    "mtime": 1796863931.8073134,
+    "seen": 1796866223.6666281,
+    "ast_hash": "4880eaeb04d49219da8df7e19e5cfabc",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_least_sampled_orig.png": {
+    "mtime": 1796863929.2505603,
+    "seen": 1796866223.666629,
+    "ast_hash": "0959f8e18bc1a8e28ebfb80ba027e75d",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_0.png": {
+    "mtime": 1796863494.496121,
+    "seen": 1796866223.666629,
+    "ast_hash": "d566aac92fc9d7c5f45bb45b57c0f4a3",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_1.png": {
+    "mtime": 1796863494.7632823,
+    "seen": 1796866223.6666298,
+    "ast_hash": "3bf2e67f0d774f8d46631faa480e7338",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_2.png": {
+    "mtime": 1796863495.0329845,
+    "seen": 1796866223.6666298,
+    "ast_hash": "741e52dd8c97a6ecc1f6084a08f4598c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_3.png": {
+    "mtime": 1796863495.3020914,
+    "seen": 1796866223.666631,
+    "ast_hash": "e192ca0560dc915dd13db1ccc853ca8c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_4.png": {
+    "mtime": 1796863495.5674417,
+    "seen": 1796866223.666631,
+    "ast_hash": "2e045b0e65a24ce19ec4251dcdce4778",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_5.png": {
+    "mtime": 1796863495.8321466,
+    "seen": 1796866223.666631,
+    "ast_hash": "60637ad3e9fdc46ef53453cb5e666d77",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_6.png": {
+    "mtime": 1796863496.0967128,
+    "seen": 1796866223.666632,
+    "ast_hash": "bd2b208557cc3a73115c6b0020892263",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_7.png": {
+    "mtime": 1796863496.3679872,
+    "seen": 1796866223.666632,
+    "ast_hash": "dc589baa45220a6af840a0a21772ceec",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_8.png": {
+    "mtime": 1796863496.6449435,
+    "seen": 1796866223.666633,
+    "ast_hash": "6d3eec5c365bf18ed84323002750d719",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_3/figs/langevin_trajectory_orig.png": {
+    "mtime": 1796863494.231453,
+    "seen": 1796866223.666633,
+    "ast_hash": "0959f8e18bc1a8e28ebfb80ba027e75d",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_0.png": {
+    "mtime": 1796864773.7868776,
+    "seen": 1796866223.666633,
+    "ast_hash": "43e981e6a955dc4e69eb26441ca4ca0c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_1.png": {
+    "mtime": 1796864774.1199434,
+    "seen": 1796866223.666634,
+    "ast_hash": "5f0046f8a74821e4623be1971cb3e737",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_2.png": {
+    "mtime": 1796864774.395213,
+    "seen": 1796866223.666634,
+    "ast_hash": "d5b1c45f6e303728ca9cffcc62a713f3",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_3.png": {
+    "mtime": 1796864774.6715512,
+    "seen": 1796866223.666635,
+    "ast_hash": "5785e4710cd78b781783f86d7d80b10f",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_4.png": {
+    "mtime": 1796864774.9450023,
+    "seen": 1796866223.666635,
+    "ast_hash": "3fa3ffc619b24cf5914618b07b20396b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_5.png": {
+    "mtime": 1796864775.2192886,
+    "seen": 1796866223.666635,
+    "ast_hash": "bebca89ffb58f12e1ea1409156d99fe2",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_6.png": {
+    "mtime": 1796864775.5038953,
+    "seen": 1796866223.666636,
+    "ast_hash": "afd65079a9eb3e8184108dfa1bf61fc1",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_7.png": {
+    "mtime": 1796864775.7816844,
+    "seen": 1796866223.666636,
+    "ast_hash": "3e0f95096c704fc4342c642aab3c0469",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_8.png": {
+    "mtime": 1796864776.0978549,
+    "seen": 1796866223.666637,
+    "ast_hash": "ec67fd8a45720106527944633111b921",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/inverse_count_seed42_selection123_3i8j8023/langevin_inverse_count_orig.png": {
+    "mtime": 1796864773.508489,
+    "seen": 1796866223.666637,
+    "ast_hash": "852ea3fbc996d741d442a528cdf4e4ec",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_final_coverage_boxplot.png": {
+    "mtime": 1796864873.9148939,
+    "seen": 1796866223.6666381,
+    "ast_hash": "61cafaf75a42d232601d328f9bebd825",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_0.png": {
+    "mtime": 1796864673.3374116,
+    "seen": 1796866223.6666381,
+    "ast_hash": "43e981e6a955dc4e69eb26441ca4ca0c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_1.png": {
+    "mtime": 1796864673.6130915,
+    "seen": 1796866223.6666381,
+    "ast_hash": "2563d16d928fc2322f212ed0fb0f2d97",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_2.png": {
+    "mtime": 1796864673.889658,
+    "seen": 1796866223.666639,
+    "ast_hash": "d5b1c45f6e303728ca9cffcc62a713f3",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_3.png": {
+    "mtime": 1796864674.1935,
+    "seen": 1796866223.666639,
+    "ast_hash": "1f67b2639f872c878331970f3105cc42",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_4.png": {
+    "mtime": 1796864674.4665382,
+    "seen": 1796866223.6666398,
+    "ast_hash": "3fa3ffc619b24cf5914618b07b20396b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_5.png": {
+    "mtime": 1796864674.7409837,
+    "seen": 1796866223.6666398,
+    "ast_hash": "33a954cc35b9941e7de5f39a6608db43",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_6.png": {
+    "mtime": 1796864675.0190744,
+    "seen": 1796866223.6666398,
+    "ast_hash": "b76d343886eec18749c6b81a66eeca2f",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_7.png": {
+    "mtime": 1796864675.2936206,
+    "seen": 1796866223.666641,
+    "ast_hash": "8574691847c75d496791055f4325755d",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_8.png": {
+    "mtime": 1796864675.5678685,
+    "seen": 1796866223.666641,
+    "ast_hash": "ec67fd8a45720106527944633111b921",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_least_sampled_orig.png": {
+    "mtime": 1796864673.0596983,
+    "seen": 1796866223.666642,
+    "ast_hash": "852ea3fbc996d741d442a528cdf4e4ec",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_0.png": {
+    "mtime": 1796864230.6280959,
+    "seen": 1796866223.666642,
+    "ast_hash": "b7e02b21bfc8414b77720c5155e818da",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_1.png": {
+    "mtime": 1796864230.8967705,
+    "seen": 1796866223.666642,
+    "ast_hash": "ef5f25c9772458aeec00d7275c336388",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_2.png": {
+    "mtime": 1796864231.168422,
+    "seen": 1796866223.666643,
+    "ast_hash": "478d10d6d2a938ef99845f5bbd48e573",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_3.png": {
+    "mtime": 1796864231.437638,
+    "seen": 1796866223.666643,
+    "ast_hash": "f1c6e5f63fddc275305fe6ef53114ae5",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_4.png": {
+    "mtime": 1796864231.7760363,
+    "seen": 1796866223.6666439,
+    "ast_hash": "1cedd05e9108a37c46bf853ffa30105c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_5.png": {
+    "mtime": 1796864232.053925,
+    "seen": 1796866223.6666439,
+    "ast_hash": "1fa60e72da2290d395bd94408a9acbf9",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_6.png": {
+    "mtime": 1796864232.3226178,
+    "seen": 1796866223.6666439,
+    "ast_hash": "a5b515e3b31dbccc25fefcbe5265ea38",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_7.png": {
+    "mtime": 1796864232.5893965,
+    "seen": 1796866223.666645,
+    "ast_hash": "44f33a1fc4f3fb31a20a4f18b5fb4eaf",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_8.png": {
+    "mtime": 1796864232.8555503,
+    "seen": 1796866223.666645,
+    "ast_hash": "316cf637ae7fc0e6ff8c1a1e2ae11c6b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/langevin_trajectory_orig.png": {
+    "mtime": 1796864230.351379,
+    "seen": 1796866223.666646,
+    "ast_hash": "852ea3fbc996d741d442a528cdf4e4ec",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_4/figs/quadruple_well_energy_landscape.png": {
+    "mtime": 1796864204.664281,
+    "seen": 1796866223.666646,
+    "ast_hash": "bb680fb6af110ac21f2f9689d54a95bb",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_0.png": {
+    "mtime": 1796865465.7771227,
+    "seen": 1796866223.666647,
+    "ast_hash": "b0f24b4538b2320bd66ff9ed4d783be8",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_1.png": {
+    "mtime": 1796865466.0779305,
+    "seen": 1796866223.666647,
+    "ast_hash": "0a738958431307a9097d08a2fc0bd1bd",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_2.png": {
+    "mtime": 1796865466.35232,
+    "seen": 1796866223.666647,
+    "ast_hash": "8a789e169cbe6556957c35f4c9f1be95",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_3.png": {
+    "mtime": 1796865466.6640017,
+    "seen": 1796866223.6666481,
+    "ast_hash": "304ebed50db15b1d56aa68d6e9f67fef",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_4.png": {
+    "mtime": 1796865466.9423835,
+    "seen": 1796866223.6666481,
+    "ast_hash": "87522a5a2ba428d7e3d865adf128f9b9",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_5.png": {
+    "mtime": 1796865467.2226465,
+    "seen": 1796866223.666649,
+    "ast_hash": "30fde84ae21b6a9fac71620dfa6d2124",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_6.png": {
+    "mtime": 1796865467.4995937,
+    "seen": 1796866223.666649,
+    "ast_hash": "0d32eafa39404cc3b9c9548f06e433d5",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_7.png": {
+    "mtime": 1796865467.7752979,
+    "seen": 1796866223.66665,
+    "ast_hash": "0cd2a04d18368d58793dcf3f015a18f2",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_8.png": {
+    "mtime": 1796865468.0507078,
+    "seen": 1796866223.66665,
+    "ast_hash": "9ac8f77aae477f2d748cceba4acd7a48",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/inverse_count_seed42_selection123_mj1thozv/langevin_inverse_count_orig.png": {
+    "mtime": 1796865465.4973867,
+    "seen": 1796866223.66665,
+    "ast_hash": "f84c44d187bad0a909afa48b14361b30",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_final_coverage_boxplot.png": {
+    "mtime": 1796865567.5991924,
+    "seen": 1796866223.6666508,
+    "ast_hash": "a61eb11227596ede73bb9515a519a7d5",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_0.png": {
+    "mtime": 1796865363.7824667,
+    "seen": 1796866223.6666508,
+    "ast_hash": "4891a7a1976e73eb2818f13f6ce18fcb",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_1.png": {
+    "mtime": 1796865364.0639665,
+    "seen": 1796866223.666652,
+    "ast_hash": "e43302afbc852276e0ee30fd29a51338",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_2.png": {
+    "mtime": 1796865364.337276,
+    "seen": 1796866223.666652,
+    "ast_hash": "84506ecf9543dace5843d237d563bf14",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_3.png": {
+    "mtime": 1796865364.613596,
+    "seen": 1796866223.666652,
+    "ast_hash": "9db38763adff1b1a0a6c2a11f9b4b1b2",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_4.png": {
+    "mtime": 1796865364.91413,
+    "seen": 1796866223.666653,
+    "ast_hash": "e1865f9cb7bd769a8daf16be50f7cd57",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_5.png": {
+    "mtime": 1796865365.1923707,
+    "seen": 1796866223.6666539,
+    "ast_hash": "30fde84ae21b6a9fac71620dfa6d2124",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_6.png": {
+    "mtime": 1796865365.4724367,
+    "seen": 1796866223.6666539,
+    "ast_hash": "52714c9c36d71f68c53e87943688f2aa",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_7.png": {
+    "mtime": 1796865365.7521887,
+    "seen": 1796866223.666655,
+    "ast_hash": "0a56019a6de35157f7552e9eb371fca9",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_8.png": {
+    "mtime": 1796865366.033513,
+    "seen": 1796866223.666655,
+    "ast_hash": "5072d31dd1028140f741b93fb3cf100b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_least_sampled_orig.png": {
+    "mtime": 1796865363.5036669,
+    "seen": 1796866223.666656,
+    "ast_hash": "f84c44d187bad0a909afa48b14361b30",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_0.png": {
+    "mtime": 1796864925.1003885,
+    "seen": 1796866223.666656,
+    "ast_hash": "907cf899d10db2e09938b16294430a1c",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_1.png": {
+    "mtime": 1796864925.3703475,
+    "seen": 1796866223.666656,
+    "ast_hash": "3e5e83af9542dbc7c08d63bebf093821",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_2.png": {
+    "mtime": 1796864925.6378572,
+    "seen": 1796866223.666657,
+    "ast_hash": "1d9ad716915afd0097e7387e4ca742d6",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_3.png": {
+    "mtime": 1796864925.9364092,
+    "seen": 1796866223.666657,
+    "ast_hash": "2a7630d035b65ee949ebfb83ad554a97",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_4.png": {
+    "mtime": 1796864926.2123582,
+    "seen": 1796866223.6666582,
+    "ast_hash": "e8bba0a1c93132b2ae3ead533d9425df",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_5.png": {
+    "mtime": 1796864926.482622,
+    "seen": 1796866223.6666582,
+    "ast_hash": "4b6897e70037eb3fb1b75527e3caed94",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_6.png": {
+    "mtime": 1796864926.7534952,
+    "seen": 1796866223.6666582,
+    "ast_hash": "f58a3220ade6edcb87c338c28a01293b",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_7.png": {
+    "mtime": 1796864927.0223315,
+    "seen": 1796866223.666659,
+    "ast_hash": "b500adb2a88cfa8699bc5c7775c9738f",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_8.png": {
+    "mtime": 1796864927.2946818,
+    "seen": 1796866223.666659,
+    "ast_hash": "9cc97b7bb0a876c762856c4c57192eee",
+    "semantic_hash": ""
+  },
+  "src/environments/landscapes_2d/env_5/figs/langevin_trajectory_orig.png": {
+    "mtime": 1796864924.8250797,
+    "seen": 1796866223.66666,
+    "ast_hash": "f84c44d187bad0a909afa48b14361b30",
     "semantic_hash": ""
   }
 }

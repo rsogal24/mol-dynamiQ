@@ -3,7 +3,7 @@
   "1": "test_landscape_plots.py",
   "2": "numpy",
   "3": "training.py",
-  "4": "env_3/dynamics.py",
+  "4": "evaluate_landscapes.py",
   "5": "env_5/dynamics.py",
   "6": "env_2/dynamics.py",
   "7": "LandscapePlotTest",

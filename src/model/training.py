@@ -51,36 +51,47 @@ def generate_dqn_pos(model, device, budget_fraction, visit_counts, visit_pos,
     return restart_position, action, observation_vec
 
 
-def run_episode(model, device, seed, epsilon=0.0):
+def run_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None):
     total_budget = 100000
     n_steps = 10000
     selection_rng = random.Random(seed + 81)
+    simulate = gen_traj if dynamics is None else dynamics.gen_traj
+    archive = count_visits if dynamics is None else dynamics.count_visits
 
-    trajectory = gen_traj(
+    started = perf_counter()
+    trajectory = simulate(
         0.0, 0.0, mobility=1.0, dt=0.0005, temperature=0.2,
         n_steps=n_steps, seed=seed,
     )
-    visit_counts, visit_pos = count_visits(trajectory)
+    if timings is not None:
+        timings["simulation_seconds"] += perf_counter() - started
+    visit_counts, visit_pos = archive(trajectory)
     steps_used = n_steps
     segments = [trajectory]
     restart_coverage = [np.count_nonzero(visit_counts)]
     transitions = []
 
     for i in range(total_budget // n_steps - 1):
+        started = perf_counter()
         dqn_position, action, observation = generate_dqn_pos(
             model, device, budget_fraction=(total_budget - steps_used) / total_budget,
             visit_counts=visit_counts, visit_pos=visit_pos,
             epsilon=epsilon, rng=selection_rng,
         )
-        trajectory_i = gen_traj(
+        if timings is not None:
+            timings["policy_selection_seconds"] += perf_counter() - started
+        started = perf_counter()
+        trajectory_i = simulate(
             dqn_position[0], dqn_position[1],
             mobility=1.0, dt=0.0005, temperature=0.2,
             n_steps=n_steps, seed=seed + i + 1,
         )
+        if timings is not None:
+            timings["simulation_seconds"] += perf_counter() - started
         segments.append(trajectory_i)
 
         # Skip the restart point, and retain the first representative of each cell.
-        segment_counts, segment_positions = count_visits(trajectory_i[1:])
+        segment_counts, segment_positions = archive(trajectory_i[1:])
         newly_visited = (visit_counts == 0) & (segment_counts > 0)
         visit_pos[newly_visited] = segment_positions[newly_visited]
         visit_counts += segment_counts
@@ -386,7 +397,8 @@ def train(num_episodes=100, seed=42, output_root="runs", device=None, *,
 
 
 def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
-                    output_path=None, q_path=None, gamma=1.0):
+                    output_path=None, q_path=None, gamma=1.0,
+                    dynamics=None, timings=None):
     model.eval()
     results = []
     q_rows = []
@@ -395,6 +407,7 @@ def evaluate_policy(model, device, base_seed=2000, num_runs=100, *,
 
         transitions, coverage, _ = run_episode(
             model, device, seed=episode_seed, epsilon=0.0,
+            dynamics=dynamics, timings=timings,
         )
         if q_path is not None:
             with torch.no_grad():

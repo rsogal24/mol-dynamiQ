@@ -11,7 +11,7 @@ from model import training
 from model.long_run import main
 
 
-def cheap_episode(model, device, seed, epsilon=0.0):
+def cheap_episode(model, device, seed, epsilon=0.0, *, dynamics=None, timings=None):
     state = torch.zeros(1, 257, device=device)
     state[:, 64] = 1
     transitions = [(state.clone(), 0, 0, state.clone(), i == 8) for i in range(9)]
