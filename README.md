@@ -355,6 +355,111 @@ Use module execution so package imports resolve. Start a fresh candidate-model d
 python -m model.training --device mps
 ```
 
+For the longer candidate-model learning diagnostic on env_1, start fresh weights with 16 warm-up campaigns and 1,000 learning campaigns:
+
+```sh
+python -m model.training --device mps --num-episodes 1016 --warmup-episodes 16 --decay-episodes 600 --learning-rate 0.0003 --updates-per-episode 4 --validation-episodes 116 266 516
+```
+
+This keeps seed 42, the same ten validation campaigns, and the existing architecture and target-update settings. Milestones include warm-up: episodes 116, 266, and 516 correspond to 100, 250, and 500 learning campaigns. Final validation at episode 1016 covers 1,000 learning campaigns automatically. Each intermediate `episode_*/` directory saves its checkpoint, coverage CSV, and Q diagnostics. Root-level validation files contain the before/after results. This changes both training duration and exploration schedule; it is a learning diagnostic, not an isolated estimate of either setting's effect. Test and family-holdout landscapes are not used.
+
+To run the four-config candidate tuning comparison, one process per configuration:
+
+```sh
+python -m pip install tqdm
+python -m model.tune --device mps
+```
+
+The workers use `(learning rate, updates per episode)` of `(0.0003, 4)`, `(0.0001, 4)`, `(0.0003, 8)`, and `(0.0003, 1)`. Each starts fresh seed-42 weights on env_1, runs 16 warm-up plus 500 learning campaigns, and uses the same 100 validation seeds before and after training. All retain the 600-learning-campaign epsilon decay, matching the first 500 learning campaigns of the longer diagnostic; epsilon has not yet reached 0.1 when these runs end. Target copies remain every 50 optimizer updates, so changing updates per campaign also changes target-copy frequency per campaign.
+
+The launcher displays four tqdm bars, each totaling 716 campaigns, and stores commands, worker PIDs, separate console logs, per-run artifacts, and a combined `summary.csv` under a unique `runs/candidate_tuning/sweep_*/` directory. Evaluation progress advances every ten campaigns; training advances every episode. All four workers share one Mac GPU, so parallel execution need not be faster. The MPS launcher stops if MPS is unavailable; `--device cpu` explicitly selects CPU. A failed worker leaves its log and prevents a sweep-level completion marker. Interrupting the launcher stops its children while preserving saved artifacts.
+
+Continue the reference candidate checkpoint on the existing frozen **60/20/20** landscape split:
+
+```sh
+python -m model.mixed_landscapes --device mps \
+  --checkpoint runs/candidate_tuning/sweep_2u0qql7f/reference/checkpoint.pt
+```
+
+This continues weights with a fresh optimizer and replay buffer, using 60 random warm-up campaigns (one per training landscape) followed by 1,000 learning campaigns. Validation runs before learning and after 250, 500, 750, and 1,000 learning campaigns, with five campaigns per validation landscape: **100 evaluations per checkpoint**. The starting checkpoint also participates in selection. The highest mean validation coverage selects the frozen checkpoint, with earliest-checkpoint tie breaking. Only that checkpoint is evaluated on the 20 test landscapes, with 20 campaigns each. env_6 remains separate. Interactive runs show tqdm bars; redirected output retains the line logs used by `model.tune`.
+
+Outputs go to `runs/candidate_mixed_landscapes/seed42_*/`, including the split manifest and checkpoint hashes, training outputs, `selection.json`, `selected_checkpoint.pt`, per-campaign/per-landscape test results, and timings. The 1,000 learning campaigns end partway through a shuffled 60-landscape cycle; the earlier fixed-grid study used 1,200 learning campaigns. Thus the datasets and evaluation protocol match, but the training budgets differ. These already-used benchmark splits support comparison, not a new untouched confirmatory test.
+
+To investigate initialization using **training and validation only**, run these in separate Terminal tabs:
+
+```sh
+# Fresh initialization, reference learning rate.
+python -m model.mixed_landscapes --device mps --from-scratch \
+  --learning-rate 0.0003 --validation-only
+
+# Original pretrained initialization, smaller learning rate.
+python -m model.mixed_landscapes --device mps \
+  --checkpoint runs/candidate_mixed_landscapes/seed42_h4x14d81/training/initial_checkpoint.pt \
+  --learning-rate 0.0001 --validation-only
+```
+
+Both keep seed 42, 60 warm-up plus 1,000 learning campaigns, four updates per learning campaign, and 100 validation campaigns at each of the same five checkpoints. Fresh runs now save their exact initial weights so episode zero can participate in validation selection. `--validation-only` saves the selected checkpoint and stops before test evaluation. The completed `seed42_h4x14d81` run is the pretrained/0.0003 control: compare fresh/0.0003 with that control for initialization, and pretrained/0.0001 with it for learning rate. Comparing the two new runs directly changes both factors and cannot isolate pretraining. Each command creates a separate output directory and shows tqdm progress. Concurrent MPS processes share the same GPU.
+
+Evaluate the frozen, validation-selected LR 0.0001 candidate checkpoint on env_6:
+
+```sh
+python -m model.evaluate_holdout --device mps \
+  --checkpoint runs/candidate_mixed_landscapes/seed42_an_f7eju/selected_checkpoint.pt
+```
+
+This checks the recorded validation-selection hash and frozen holdout manifest, then evaluates 20 curved-channel landscapes with 20 campaigns each (400 total), at 100,000 integration steps per campaign. It copies the frozen weights into a unique `runs/candidate_env_6_holdout/` directory and saves per-campaign coverage, Q diagnostics, per-landscape means, timing, and provenance. It does not train or select another checkpoint. `--device cpu` explicitly enables CPU evaluation; the device is recorded with results. Existing holdout outcomes should not be used to tune the model and then described as a new untouched test.
+
+To replicate the candidate protocol with training seeds 20042 and 40042 and evaluate all three models on MPS:
+
+```sh
+python -m model.replicate_mixed
+```
+
+This sequential launcher reuses seed 42's validation-selected LR 0.0001 model. Each new seed starts with independent random weights and repeats the candidate reference pretraining: 16 warm-up plus 500 learning episodes on env_1 at LR 0.0003. Each then continues on the frozen 60 training landscapes at LR 0.0001 for 60 warm-up plus 1,000 learning episodes. Checkpoints are selected on the 20 validation landscapes only. Once both training pipelines finish, all three models receive a frozen env_6 evaluation on MPS (20 landscapes × 20 matched campaigns each), including a fresh MPS evaluation of seed 42. Ordinary test evaluation is skipped. Existing training and evaluation tqdm bars show progress; NumPy simulation remains on CPU.
+
+The launcher requires MPS, retains every training seed, and writes stage paths, per-model `summary.csv`, and an aggregate `summary.json` under a unique `runs/candidate_replication/` directory. Individual runs retain their standard checkpoints, coverage, diagnostics, and timing files. Interrupted runs retain completed artifacts but do not automatically resume; a new invocation starts a new replication directory. `--reference` accepts a completed seed-42 mixed run directory; the default refers to this workspace's `seed42_an_f7eju`. No statistical test is run by this launcher. This is replication of a fixed protocol after earlier holdout inspection, not a newly untouched test.
+
+To diagnose candidate action rankings on validation archives using the completed three-seed replication:
+
+```sh
+python -m model.diagnose_rankings --device mps
+```
+
+This freezes the three validation-selected checkpoints from `seeds42_20042_40042_z7rof9uh`. It chooses two validation instances per family by ID, builds shared random-restart archives, and snapshots them after 10,000, 50,000, and 90,000 steps. Every occupied candidate is tried five times as a forced first restart; each model then follows its own greedy policy for the remaining budget. All branches start from independent copies of the same archive. Dynamics seeds are matched across actions and models, in unused portions of the validation seed blocks. No optimizer runs, no weights change, and env_6 and ordinary test landscapes are excluded. MPS handles model inference; NumPy dynamics run on CPU.
+
+The launcher prints the total branch count and simulation budget after snapshot construction and shows tqdm progress. This runs substantially more simulations than a single 400-campaign evaluation. Outputs under `runs/candidate_rankings/` include the frozen checkpoints and archive snapshots, `rollouts.csv`, `candidate_scores.csv` (Q, mean observed return, Monte Carlo standard error), `summary.csv` (Spearman rank correlation and the top-Q action's gain over uniform candidate selection), `rankings.png`, timing, and a fixed plan with hashes. Uniform selection is evaluated with the same model's continuation policy, not as a full random-restart campaign baseline. Undefined correlations, such as when every candidate has the same observed return, remain blank. The empirical best-action gap is a noisy, upward-biased diagnostic rather than true regret; five repeats form a pilot, not a precise ranking oracle. States and models share landscapes, so summary rows are not independent test replicates.
+
+`--suite` can name another completed replication directory. `--instances-per-family` and `--repeats` control the diagnostic size; specify them before comparing models. Interruptions retain partial CSVs and omit `COMPLETE`; automatic resume is not implemented. Results diagnose Q under each frozen continuation policy, not optimal Q or a causal architecture effect.
+
+To isolate terminal-value fitting from DQN bootstrapping:
+
+```sh
+python -m model.fit_terminal_values --device mps
+```
+
+This supervised diagnostic uses the existing architecture and copies of all three selected candidate models. It creates one new archive at 90,000 steps for each of the 60 training and 20 validation landscapes, using random-restart archive seed offset +5100. Every occupied action receives ten final-segment simulations with matched noise seeds (offset +9000 through +9009). The target is mean new-cell coverage over those ten independent noise realizations. Targets are generated once and shared across the models; there is no target network, replay, or future-value bootstrap. Simulation remains CPU NumPy work; fitting uses MPS.
+
+Each copied model receives 200 supervised epochs with fresh Adam, LR 0.0003, MSE loss, and one update per training archive per epoch. Training archives have equal weight; candidate errors are averaged within each archive. Validation labels never enter the optimizer, and validation is assessed only before and after the fixed schedule, without checkpoint selection. Both splits use fresh archive and rollout seeds, while retaining the existing landscape split. `--epochs`, `--learning-rate`, and `--repeats` are explicit options to set before a run. No ordinary test or env_6 landscape is used.
+
+Results go to `runs/terminal_value_fit/`: frozen labeled archives, predictions and target Monte Carlo standard errors, train/validation MSE and ranking summaries, learning curves, and timing. Original checkpoints are preserved. Fitted files are marked `terminal_value_probe_v1`, so the standard full-campaign candidate loader rejects them: terminal-only fitting does not establish a usable full-horizon DQN. Improvement on training alone can reflect fitting noisy labels; improvement on fresh validation archives supports learnability with the current descriptors. Failure would still leave data size and optimization as possible explanations, not prove a representation defect. The empirical-best gap is upward biased by noisy action-value estimates. This is a diagnostic, not a new significance claim. Interrupted runs retain partial data but do not automatically resume.
+
+Run four cached-data diagnostics in separate workers, keeping the candidate architecture unchanged:
+
+```sh
+python -m model.run_terminal_diagnostics --device mps
+```
+
+The launcher reads the completed `runs/terminal_value_fit/mps_4vy7fb55` dataset (override with `--data-run`) and starts four processes with separate logs and tqdm bars:
+
+- **Features:** inspect within-archive feature similarities and costly mistakes, using training-only scales and paired rollout uncertainty. No fitting.
+- **Overfit:** fit one fixed training archive per family for 2,000 epochs at LR 0.001, checking whether a small training set can be fitted closely. This is a fitting check, not a generalization claim.
+- **Objective:** compare MSE against MSE plus a pairwise ranking loss, 200 epochs at LR 0.0003. Ranking pairs come only from training returns, with a fixed paired-noise filter; that filter is not a statistical significance test.
+- **Masking:** compare full features, masked distance columns (1, 2, 4), and masked visit-count columns (0, 3). Removed columns are replaced by training-only means, consistently on training and validation. All arms refit for 200 epochs at LR 0.0003.
+
+Every fitting arm starts from the same original checkpoint within each seed, with a fresh optimizer and matched archive order. All three seeds are retained. CandidateDQN still has six inputs, width 32, the same encoder, mean pooling, and Q head; no model layers or new features are introduced. Feature masking tests reliance on existing inputs after adaptation, not a simpler architecture. Validation is evaluated before and after a fixed fitting schedule and never used for gradients or checkpoint selection. The masks do not remove occupancy/budget context; the neighbor-count descriptor remains present. Failed masked fitting can reflect adaptation difficulty as well as information loss.
+
+Outputs are saved under a unique `runs/terminal_diagnostics/workers_*/` directory, including worker PIDs, commands, logs, per-arm predictions, copied original checkpoints, terminal-only probe weights, and combined `summary.csv`. There are no new simulations. Feature inspection uses CPU; the fitting workers share the single MPS device, so separate processes need not be faster. Ctrl+C stops the children and preserves partial files. No automatic resume or test/env_6 evaluation is performed.
+
 The original long env_1 pretraining protocol is:
 
 ```sh
@@ -385,6 +490,60 @@ python -m environments.landscapes_2d.env_6_holdout.benchmark --split holdout --w
 Despite the module location, `--split test` loads only the ordinary test split. Each instance is one worker job and all five methods share its campaign seeds. Completed benchmarks save counts, coverage progression, timing, manifests, and failure status. The env_6 notebook loads completed benchmarks and generates plots under `env_6_holdout/figs/<benchmark-name>/`.
 
 The older fixed-env_2–env_5 evaluation remains available through `python -m model.old_artifacts.evaluate_landscapes --checkpoint PATH --workers 4 --num-runs 100`. It is an exploratory evaluation of four fixed examples, distinct from the frozen sampled-dataset study.
+
+### Full terminal replay training comparison
+
+Run the paired experiment on your Mac:
+
+```bash
+python -m model.terminal_replay_experiment --device mps
+```
+
+This launches six separate workers: control and terminal replay for seeds 42, 20042,
+and 40042. They share the Mac's MPS device, with one progress bar and log per worker.
+The candidate encoder, six features, pooling, and Q head remain unchanged. Each pair
+starts from identical original selected DQN weights, with fresh optimizer and replay.
+The experiment continues those models; it does not use the terminal-only supervised
+probe weights. Training landscapes and seed schedules are reused from the established
+mixed-training protocol, so these are continuation experiments, not fresh generalization tests.
+
+| Setting | Both conditions |
+|---|---|
+| Training | 60 warm-up + 1,000 learning campaigns on the frozen 60 training landscapes |
+| Simulation budget | 100,000 steps per campaign |
+| Optimizer | Adam, learning rate `0.0001`, four updates per learning campaign; 4,000 updates total |
+| Exploration | Epsilon 1.0 to 0.1 over 600 learning campaigns |
+| Target network | Double DQN; copy every 50 optimizer updates; gamma 1.0 |
+| Validation | 20 validation landscapes × five campaigns at learning episodes 0, 250, 500, 750, and 1,000 |
+| Primary comparison | Final validation coverage after the same full training budget |
+
+The control batch contains 16 online terminal and 16 online nonterminal transitions.
+The augmented batch contains eight cached terminal, eight online terminal, and 16
+online nonterminal transitions. A separate RNG samples cached examples, preserving
+the online sampling RNG stream. Online trajectories can diverge as policies learn.
+
+Cached rewards are the mean final-segment coverage gains across ten continuations
+for each of 1,472 candidate actions in 60 **training** archives. They are terminal
+targets, with no bootstrap. Validation labels from the earlier diagnostic are not
+loaded into replay. Sampling is uniform over cached actions; archives with more
+candidates therefore contribute more examples. This tests the combined effect of
+broader terminal action coverage and averaged rewards, rather than isolating either
+mechanism individually.
+
+Each worker performs 106 million new training steps and 50 million validation steps.
+The cached training data previously cost another 153.2 million simulation steps to
+generate, shared across the augmented runs and recorded separately. No new labels
+are generated. Equal online budgets do not imply equal historical data costs.
+
+Outputs go to a unique `runs/terminal_replay_training/full_*` directory. Every worker
+keeps the standard checkpoints, configuration, training metrics, validation coverage
+curves, Q diagnostics, timing, and completion marker. The launcher writes `summary.csv`
+with before/after/change and `paired_differences.csv` with augmented-minus-control
+final coverage per seed. It checks matching initial weights, warm-up replay, and
+training schedules. Best-validation checkpoints are also saved as secondary results;
+they do not replace the final-budget primary comparison. Test landscapes and `env_6`
+are not evaluated. Failed workers stop the suite and retain partial outputs without
+replacing seeds. This protocol has been prepared; full-run results are pending.
 
 ### Results and available artifacts
 

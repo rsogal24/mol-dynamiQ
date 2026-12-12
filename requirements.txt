@@ -4,6 +4,7 @@
 numpy
 gymnasium[classic-control]
 torch
+tqdm
 
 # Trajectory and coverage plots
 matplotlib

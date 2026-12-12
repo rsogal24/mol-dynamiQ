@@ -5,12 +5,14 @@ import random
 import platform
 import hashlib
 import shutil
+import sys
 from pathlib import Path
 from tempfile import mkdtemp
 from time import perf_counter
 
 import numpy as np
 import torch
+from tqdm import tqdm
 
 from environments.landscapes_2d.env_1.dynamics import GRID_SIZE, count_visits, gen_traj
 from environments.landscapes_2d.samples import Landscape
@@ -178,13 +180,26 @@ def landscape_schedule(records, num_episodes, seed):
     return schedule
 
 
+def sample_training_batch(memory, cached_terminal, cached_rng, balanced_replay=True):
+    batch = memory.sample(32, terminal_count=16 if balanced_replay else None)
+    if cached_terminal:
+        # Sample the same online batch first in both conditions. A separate RNG
+        # prevents cached draws from changing the online replay random stream.
+        if not balanced_replay:
+            raise ValueError('Cached terminal replay requires balanced replay')
+        batch[:8] = cached_rng.sample(cached_terminal, 8)
+    return batch
+
+
 def train(num_episodes=100, seed=42, output_root="runs/candidate_training", device=None, *,
           learning_rate=3e-4, epsilon_start=1.0, epsilon_end=0.1,
           decay_episodes=80, updates_per_episode=4, run_name=None,
           validation_seed=1000000, validation_runs=10, gamma=1.0,
           target_update_interval=50, hidden_size=32, balanced_replay=True,
           warmup_episodes=16, validation_episodes=(), initial_checkpoint=None,
-          training_landscapes=None, validation_landscapes=None):
+          training_landscapes=None, validation_landscapes=None,
+          cached_terminal_transitions=None, cached_terminal_metadata=None,
+          on_campaign=None):
     if not isinstance(num_episodes, int) or num_episodes < 1:
         raise ValueError("num_episodes must be a positive integer")
     if not np.isfinite(learning_rate) or learning_rate <= 0:
@@ -207,6 +222,16 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
         raise ValueError("warmup_episodes must be an integer from zero to num_episodes - 1")
     if balanced_replay and warmup_episodes < 16:
         raise ValueError("Balanced replay requires at least 16 warm-up episodes")
+    cached_terminal = [] if cached_terminal_transitions is None else list(cached_terminal_transitions)
+    if cached_terminal:
+        if not balanced_replay or len(cached_terminal) < 8:
+            raise ValueError('Require balanced replay and at least eight cached terminal examples')
+        for state, action, reward, next_state, done in cached_terminal:
+            if (not done or next_state is not None or not np.isclose(state.budget_fraction,.1)
+                    or not 0 <= action < len(state.cells) or not np.isfinite(reward)
+                    or not 0 <= reward <= state.total_cells-len(state.cells)):
+                raise ValueError('Cached examples must be valid final-segment terminal transitions')
+    cached_rng = random.Random(seed+987654321)
     validation_episodes = tuple(validation_episodes)
     if any(type(episode) is not int or not warmup_episodes < episode < num_episodes
            for episode in validation_episodes) or len(set(validation_episodes)) != len(validation_episodes):
@@ -267,9 +292,13 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
         decay_episodes=decay_episodes, updates_per_episode=updates_per_episode,
         batch_size=batch_size, target_update_interval=target_update_interval,
         model_type="candidate_dqn_v1", algorithm="Double DQN",
+        initialization="Fresh random weights; fresh optimizer and replay",
         observation="Six candidate descriptors, mean-pooled archive, occupancy and remaining budget",
         replay_action="Index into the saved state candidate list",
         balanced_replay=balanced_replay, warmup_episodes=warmup_episodes,
+        cached_terminal_pool_size=len(cached_terminal),
+        cached_terminal_per_batch=8 if cached_terminal else 0,
+        cached_terminal_metadata=cached_terminal_metadata,
         validation_episodes=list(validation_episodes),
         validation_seed=validation_seed, validation_runs=validation_runs,
         device=str(device), torch_threads=torch.get_num_threads(),
@@ -300,13 +329,18 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
         for path in sorted(source_root.rglob("*.py")) if "old_artifacts" not in path.parts
     }
     (run_dir / "config.json").write_text(json.dumps(training_config, indent=2) + "\n")
+    if initial_checkpoint is None:
+        torch.save(dict(model_type="candidate_dqn_v1", model_state_dict=model.state_dict(),
+                        model_kwargs=model_kwargs, episode=0, seed=seed,
+                        optimizer_updates=0, simulation_steps=0, training_config=training_config),
+                   run_dir / "initial_checkpoint.pt")
     print(f"Training outputs: {run_dir.resolve()}", flush=True)
     evaluation_started = perf_counter()
     before = evaluate_policy(model, device, validation_seed, validation_runs,
                              landscapes=validation_landscapes,
                              gamma=gamma,
                              output_path=run_dir / "validation_before.csv",
-                             q_path=run_dir / "validation_q_before.csv")
+                             q_path=run_dir / "validation_q_before.csv", on_campaign=on_campaign)
     before_seconds = perf_counter() - evaluation_started
     model.train()
     rollout_seconds = 0.0
@@ -318,12 +352,14 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
               "coverage_fraction", "total_reward", "simulation_steps",
               "cumulative_steps", "loss", "replay_size", "optimizer_updates"]
     with (run_dir / "metrics.csv").open("w", newline="") as handle, \
-            (run_dir / "q_diagnostics.csv").open("w", newline="") as q_handle:
+            (run_dir / "q_diagnostics.csv").open("w", newline="") as q_handle, \
+            tqdm(range(num_episodes), desc="Training", unit="episode",
+                 disable=not sys.stderr.isatty()) as episodes:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
-        q_writer = csv.DictWriter(q_handle, fieldnames=["episode", "update", "loss"] + Q_FIELDS)
+        q_writer = csv.DictWriter(q_handle, fieldnames=["episode", "update", "loss", "cached_terminal_count"] + Q_FIELDS)
         q_writer.writeheader()
-        for episode in range(num_episodes):
+        for episode in episodes:
             episode_seed = seed + 10 * episode
             environment = None
             if schedule is not None:
@@ -354,7 +390,7 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
             if episode >= warmup_episodes and len(memory) >= batch_size:
                 losses = []
                 for _ in range(updates_per_episode):
-                    batch = memory.sample(batch_size, terminal_count=16 if balanced_replay else None)
+                    batch = sample_training_batch(memory,cached_terminal,cached_rng,balanced_replay)
                     diagnostics = {}
                     optimization_started = perf_counter()
                     batch_loss = optimize_model(model, target_model, optimizer, batch, device,
@@ -363,15 +399,20 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
                     losses.append(batch_loss)
                     updates += 1
                     q_writer.writerow(dict(episode=episode + 1, update=updates,
+                                           cached_terminal_count=8 if cached_terminal else 0,
                                            loss=batch_loss, **diagnostics))
                     if updates % target_update_interval == 0:
                         target_model.load_state_dict(model.state_dict())
                 loss = float(np.mean(losses))
 
             loss_text = "warming up" if loss is None else f"{loss:.4f}"
-            print(f"Episode {episode + 1}: cells={restart_coverage[-1]}, "
-                  f"epsilon={epsilon:.2f}, replay={len(memory)}, "
-                  f"update={updates}, loss={loss_text}", flush=True)
+            if episodes.disable:
+                print(f"Episode {episode + 1}: cells={restart_coverage[-1]}, "
+                      f"epsilon={epsilon:.2f}, replay={len(memory)}, "
+                      f"update={updates}, loss={loss_text}", flush=True)
+            else:
+                episodes.set_postfix(cells=restart_coverage[-1], epsilon=f"{epsilon:.2f}",
+                                     updates=updates, loss=loss_text, refresh=False)
 
             steps = sum(len(segment) - 1 for segment in segments)
             total_steps += steps
@@ -398,6 +439,8 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
                 "training_config": training_config,
             }, temporary_path)
             temporary_path.replace(run_dir / "checkpoint.pt")
+            if on_campaign is not None:
+                on_campaign('warm-up' if episode < warmup_episodes else 'training')
             if episode + 1 in validation_episodes:
                 milestone = run_dir / f"episode_{episode + 1}"
                 milestone.mkdir()
@@ -406,7 +449,7 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
                 evaluate_policy(model, device, validation_seed, validation_runs,
                                 landscapes=validation_landscapes,
                                 gamma=gamma, output_path=milestone / "validation.csv",
-                                q_path=milestone / "validation_q.csv")
+                                q_path=milestone / "validation_q.csv", on_campaign=on_campaign)
                 intermediate_validation_seconds += perf_counter() - evaluation_started
                 model.train()
 
@@ -415,7 +458,7 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
                             landscapes=validation_landscapes,
                             gamma=gamma,
                             output_path=run_dir / "validation_after.csv",
-                            q_path=run_dir / "validation_q_after.csv")
+                            q_path=run_dir / "validation_q_after.csv", on_campaign=on_campaign)
     after_seconds = perf_counter() - evaluation_started
     if not before or [result["seed"] for result in before] != [result["seed"] for result in after]:
         raise ValueError("Before/after validation must use the same nonempty seed sequence")
@@ -460,7 +503,7 @@ def train(num_episodes=100, seed=42, output_root="runs/candidate_training", devi
 
 def evaluate_policy(model, device, base_seed=1000000, num_runs=10, *,
                     output_path=None, q_path=None, gamma=1.0,
-                    dynamics=None, timings=None, landscapes=None):
+                    dynamics=None, timings=None, landscapes=None, on_campaign=None):
     if type(num_runs) is not int or num_runs < 1:
         raise ValueError('num_runs must be a positive integer')
     campaigns = [(base_seed + 10*i, dynamics, {}) for i in range(num_runs)]
@@ -474,43 +517,47 @@ def evaluate_policy(model, device, base_seed=1000000, num_runs=10, *,
     model.eval()
     results = []
     q_rows = []
-    for run, (episode_seed, environment, metadata) in enumerate(campaigns):
-        transitions, coverage, _ = run_episode(
-            model, device, seed=episode_seed, epsilon=0.0,
-            dynamics=environment, timings=timings,
-        )
-        if q_path is not None:
-            with torch.no_grad():
-                q_values = [score_state(model, item[0], device)[item[1]].item() for item in transitions]
-                occupied = [len(item[0].cells) for item in transitions]
-            returns = np.cumsum([item[2] for item in transitions][::-1])[::-1]
-            discounted_returns = []
-            value = 0.0
-            for transition in reversed(transitions):
-                value = transition[2] + gamma * value
-                discounted_returns.append(value)
-            discounted_returns.reverse()
-            for decision, (transition, q_value, cells, realized_return) in enumerate(zip(
-                    transitions, q_values, occupied, returns)):
-                q_rows.append(dict(
-                    **metadata,
-                    seed=episode_seed, decision=decision, action=transition[1],
-                    cell=json.dumps(transition[0].cells[transition[1]]),
-                    occupied_cells=int(cells), remaining_cells=transition[0].total_cells - int(cells),
-                    q_value=q_value, bound_excess=q_value - (transition[0].total_cells - cells),
-                    reward=transition[2], realized_return=int(realized_return),
-                    discounted_return=discounted_returns[decision],
-                    done=transition[4], prediction_error=q_value - discounted_returns[decision],
-                ))
+    with tqdm(campaigns, desc="Evaluation", unit="campaign", leave=False,
+              disable=not sys.stderr.isatty()) as evaluation:
+        for run, (episode_seed, environment, metadata) in enumerate(evaluation):
+            transitions, coverage, _ = run_episode(
+                model, device, seed=episode_seed, epsilon=0.0,
+                dynamics=environment, timings=timings,
+            )
+            if q_path is not None:
+                with torch.no_grad():
+                    q_values = [score_state(model, item[0], device)[item[1]].item() for item in transitions]
+                    occupied = [len(item[0].cells) for item in transitions]
+                returns = np.cumsum([item[2] for item in transitions][::-1])[::-1]
+                discounted_returns = []
+                value = 0.0
+                for transition in reversed(transitions):
+                    value = transition[2] + gamma * value
+                    discounted_returns.append(value)
+                discounted_returns.reverse()
+                for decision, (transition, q_value, cells, realized_return) in enumerate(zip(
+                        transitions, q_values, occupied, returns)):
+                    q_rows.append(dict(
+                        **metadata,
+                        seed=episode_seed, decision=decision, action=transition[1],
+                        cell=json.dumps(transition[0].cells[transition[1]]),
+                        occupied_cells=int(cells), remaining_cells=transition[0].total_cells - int(cells),
+                        q_value=q_value, bound_excess=q_value - (transition[0].total_cells - cells),
+                        reward=transition[2], realized_return=int(realized_return),
+                        discounted_return=discounted_returns[decision],
+                        done=transition[4], prediction_error=q_value - discounted_returns[decision],
+                    ))
 
-        results.append({
-            **metadata,
-            "seed": episode_seed,
-            "final_cells": coverage[-1],
-            "coverage": coverage,
-        })
-        if (run + 1) % 10 == 0 or run + 1 == len(campaigns):
-            print(f"Evaluation: {run + 1}/{len(campaigns)}", flush=True)
+            results.append({
+                **metadata,
+                "seed": episode_seed,
+                "final_cells": coverage[-1],
+                "coverage": coverage,
+            })
+            if on_campaign is not None:
+                on_campaign('validation')
+            if evaluation.disable and ((run + 1) % 10 == 0 or run + 1 == len(campaigns)):
+                print(f"Evaluation: {run + 1}/{len(campaigns)}", flush=True)
 
     if output_path is not None:
         with Path(output_path).open("w", newline="") as handle:
@@ -534,6 +581,8 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--validation-runs", type=int, default=10)
     parser.add_argument("--validation-seed", type=int, default=1000000)
+    parser.add_argument("--validation-episodes", type=int, nargs="*", default=[],
+                        help="Intermediate validation episode numbers, including warm-up; final validation is automatic")
     parser.add_argument("--initial-checkpoint", type=Path)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--epsilon-start", type=float, default=1.0)
