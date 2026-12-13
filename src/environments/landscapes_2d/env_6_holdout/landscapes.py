@@ -1,13 +1,17 @@
-"""Held-out curved channels: U=a(u²-s²)²+k[v-curvature*(u²-s²)]².
-
-(u,v) are rotated, translated coordinates. The valley bends between two wells;
-training families use straight transverse confinement or quartic four-well forms.
-"""
+"""Original curved-channel reference: U=a(u²-s²)²+k[v-curvature*(u²-s²)]²."""
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 # Original curved_channel_000 reference parameters, retained from the removed dataset.
-PARAMETERS = {'barrier': 0.7673958540958602, 'stiffness': 0.7244436632935028, 'spacing': 1.0767454289633167, 'angle': 0.7481950397763626, 'center_x': -0.09155594235818039, 'center_y': -0.1218753386843538, 'tilt': 0.0, 'coupling': 0.0, 'curvature': 0.466765531141323}
+PARAMETERS = {'barrier': 0.7673958540958602,
+ 'stiffness': 0.7244436632935028,
+ 'spacing': 1.0767454289633167,
+ 'angle': 0.7481950397763626,
+ 'center_x': -0.09155594235818039,
+ 'center_y': -0.1218753386843538,
+ 'tilt': 0.0,
+ 'coupling': 0.0,
+ 'curvature': 0.466765531141323}
 
 
 def coordinates(position):

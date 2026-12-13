@@ -1,0 +1,133 @@
+{
+  "n_steps": 10000,
+  "record_interval": 500,
+  "start_step": 10000,
+  "timestep_fs": 2.0,
+  "temperature_K": 300.0,
+  "friction_per_ps": 1.0,
+  "integrator_seed": 42,
+  "platform": "OpenCL",
+  "restart_protocol": "Retain velocities; XML does not restore RNG state",
+  "frames": [
+    {
+      "frame": 0,
+      "step": 10500,
+      "time_ps": 20.99999999999924,
+      "state_file": "states/frame_00000.xml"
+    },
+    {
+      "frame": 1,
+      "step": 11000,
+      "time_ps": 21.999999999998685,
+      "state_file": "states/frame_00001.xml"
+    },
+    {
+      "frame": 2,
+      "step": 11500,
+      "time_ps": 22.99999999999813,
+      "state_file": "states/frame_00002.xml"
+    },
+    {
+      "frame": 3,
+      "step": 12000,
+      "time_ps": 23.999999999997577,
+      "state_file": "states/frame_00003.xml"
+    },
+    {
+      "frame": 4,
+      "step": 12500,
+      "time_ps": 24.999999999997023,
+      "state_file": "states/frame_00004.xml"
+    },
+    {
+      "frame": 5,
+      "step": 13000,
+      "time_ps": 25.99999999999647,
+      "state_file": "states/frame_00005.xml"
+    },
+    {
+      "frame": 6,
+      "step": 13500,
+      "time_ps": 26.999999999995914,
+      "state_file": "states/frame_00006.xml"
+    },
+    {
+      "frame": 7,
+      "step": 14000,
+      "time_ps": 27.99999999999536,
+      "state_file": "states/frame_00007.xml"
+    },
+    {
+      "frame": 8,
+      "step": 14500,
+      "time_ps": 28.999999999994806,
+      "state_file": "states/frame_00008.xml"
+    },
+    {
+      "frame": 9,
+      "step": 15000,
+      "time_ps": 29.99999999999425,
+      "state_file": "states/frame_00009.xml"
+    },
+    {
+      "frame": 10,
+      "step": 15500,
+      "time_ps": 30.999999999993697,
+      "state_file": "states/frame_00010.xml"
+    },
+    {
+      "frame": 11,
+      "step": 16000,
+      "time_ps": 31.999999999993143,
+      "state_file": "states/frame_00011.xml"
+    },
+    {
+      "frame": 12,
+      "step": 16500,
+      "time_ps": 32.999999999994365,
+      "state_file": "states/frame_00012.xml"
+    },
+    {
+      "frame": 13,
+      "step": 17000,
+      "time_ps": 33.99999999999559,
+      "state_file": "states/frame_00013.xml"
+    },
+    {
+      "frame": 14,
+      "step": 17500,
+      "time_ps": 34.99999999999681,
+      "state_file": "states/frame_00014.xml"
+    },
+    {
+      "frame": 15,
+      "step": 18000,
+      "time_ps": 35.99999999999803,
+      "state_file": "states/frame_00015.xml"
+    },
+    {
+      "frame": 16,
+      "step": 18500,
+      "time_ps": 36.999999999999254,
+      "state_file": "states/frame_00016.xml"
+    },
+    {
+      "frame": 17,
+      "step": 19000,
+      "time_ps": 38.000000000000476,
+      "state_file": "states/frame_00017.xml"
+    },
+    {
+      "frame": 18,
+      "step": 19500,
+      "time_ps": 39.0000000000017,
+      "state_file": "states/frame_00018.xml"
+    },
+    {
+      "frame": 19,
+      "step": 20000,
+      "time_ps": 40.00000000000292,
+      "state_file": "states/frame_00019.xml"
+    }
+  ]
+}
