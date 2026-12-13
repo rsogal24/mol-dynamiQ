@@ -9,6 +9,12 @@ from torch import nn
 from environments.landscapes_2d.env_1.dynamics import LOWER_BOUND, UPPER_BOUND
 
 
+def create_device():
+    return torch.device("cuda" if torch.cuda.is_available() else
+                        "mps" if torch.backends.mps.is_available() else "cpu")
+
+
+
 def candidate_feature_creation(device, visit_counts, visit_pos):
     candidate_cells = np.argwhere(visit_counts > 0)
     n_candidates = len(candidate_cells)
@@ -141,11 +147,6 @@ class ReplayMemory:
 
 
 if __name__ == "__main__":
-    if __package__:
-        from .data_prep import create_device
-    else:
-        from data_prep import create_device
-
     from environments.landscapes_2d.env_1.dynamics import count_visits, gen_traj
 
     device = create_device()

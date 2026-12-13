@@ -12,7 +12,3 @@ dependencies = ["numpy", "matplotlib", "torch", "tqdm"]
 where = ["src"]
 include = ["environments*", "model*"]
 
-[tool.setuptools.package-data]
-"environments.landscapes_2d" = ["datasets/*.json"]
-"environments.landscapes_2d.env_6_holdout" = ["instances.json"]
-"model.old_artifacts" = ["*.json", "*.zip", "*.md"]
